@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>行程详情 - 旅行方案智能规划</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=6">
     <!-- 打印样式：导出 PDF 走浏览器打印，这里把按钮、导航、拖拽位都藏掉 -->
     <style>
         @media print {
@@ -46,19 +46,29 @@
         <div id="conflicts"></div>
         <div id="budget"></div>
 
-        <div class="filters">
-            <a class="btn ghost" id="link-foods" href="#">美食与贴士</a>
-            <a class="btn ghost" id="link-packing" href="#">打包清单</a>
-            <a class="btn ghost" id="link-map" href="#">地图路线</a>
-            <a class="btn ghost" id="link-share" href="#">分享与协作</a>
-            <div style="flex:1"></div>
-            <button class="btn gray" id="btn-fav">收藏</button>
-            <button class="btn gray" id="btn-regen">锁定后重新生成</button>
-            <button class="btn gray" id="btn-print">打印 / 导出 PDF</button>
-            <button class="btn gray" id="btn-ics">导出日历 .ics</button>
-            <button class="btn gray" id="btn-calendar">日历视图</button>
-            <button class="btn gray" id="btn-version">存一个版本</button>
-            <button class="btn gray" id="btn-versions">版本记录</button>
+        <!-- 操作区：分三层 —— 去哪儿 / 改行程 / 导出 -->
+        <div class="card" style="padding:18px 22px">
+            <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                    <span class="section-note" style="margin-right:2px">相关页面</span>
+                    <a class="btn small ghost" id="link-foods" href="#">美食与贴士</a>
+                    <a class="btn small ghost" id="link-packing" href="#">打包清单</a>
+                    <a class="btn small ghost" id="link-map" href="#">地图路线</a>
+                    <a class="btn small ghost" id="link-share" href="#">分享与协作</a>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn small" id="btn-regen">锁定后重新生成</button>
+                    <button class="btn small gray" id="btn-fav">收藏</button>
+                    <button class="btn small gray" id="btn-version">存一个版本</button>
+                    <button class="btn small gray" id="btn-versions">版本记录</button>
+                </div>
+            </div>
+            <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+                <span class="section-note">导出与视图</span>
+                <button class="link-act" id="btn-print">打印 / 存为 PDF</button>
+                <button class="link-act" id="btn-ics">日历文件 .ics</button>
+                <button class="link-act" id="btn-calendar">切换日历视图</button>
+            </div>
         </div>
 
         <div id="days"></div>
@@ -149,8 +159,8 @@
                         <div style="flex:1"></div>
                         <button class="btn small gray" onclick="editTitle()">改标题</button>
                     </div>
-                    <div style="margin-top:12px;color:#5c6673;font-size:13px">
-                        <b>生成依据：</b>${escapeHtml(p.reason || '（没有记录）')}
+                    <div class="plan-reason">
+                        ${escapeHtml(p.reason || '（这份行程没有留下生成说明）')}
                     </div>
                 </div>
             `;
@@ -280,7 +290,7 @@
                     ${it.spotId ? `<button class="btn small gray" onclick="openPick('replace', ${dayIndex}, ${it.id})">换一个</button>` : ''}
                     ${it.spotId ? `<button class="btn small gray" onclick="editDuration(${it.id}, ${it.durationMinutes || 90})">改时长</button>` : ''}
                     <button class="btn small gray" onclick="toggleLock(${it.id}, ${locked ? 0 : 1})">${locked ? '解锁' : '锁定'}</button>
-                    <button class="btn small danger" onclick="delItem(${it.id})">删</button>
+                    <button class="btn small ghost del" onclick="delItem(${it.id})" title="从这一天里删掉">删除</button>
                 </div>
             </div>`;
         }
@@ -351,7 +361,7 @@
         }
 
         async function delItem(itemId) {
-            if (!confirm('删掉这个节点？')) return;
+            if (!confirm('把这个景点从这天里删掉？')) return;
             try {
                 await api('/api/plans/' + planId + '/items/' + itemId, { method: 'DELETE' });
                 toast('已删除', 'ok');

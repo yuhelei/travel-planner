@@ -5,41 +5,54 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>城市详情 - 旅行方案智能规划</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 
 <body>
     <div class="container">
-        <div class="page-title" id="city-name">城市</div>
-        <div class="page-sub" id="city-intro"></div>
+        <div class="page-head split" data-no-reveal>
+            <div>
+                <div class="eyebrow">目的地 · <span id="city-prov">—</span></div>
+                <h1 class="page-title" id="city-name">城市</h1>
+                <p class="page-sub" id="city-intro">正在读取这座城市的资料…</p>
+            </div>
+            <div class="head-act">
+                <a class="btn" id="btn-plan" href="plan-new.html">用这个城市做规划 →</a>
+            </div>
+        </div>
 
-        <div class="filters">
-            <input type="text" id="kw" placeholder="按景点名筛选">
-            <span id="tag-bar"></span>
-            <button class="btn ghost" id="btn-reset">重置</button>
-            <div style="flex:1"></div>
-            <a class="btn" id="btn-plan" href="plan-new.html">用这个城市做规划</a>
+        <div class="card filter-card" data-no-reveal>
+            <div class="filter-line">
+                <input type="text" id="kw" class="search" placeholder="搜景点名，比如「宽窄巷子」">
+                <button class="link-act" id="btn-reset">清空筛选</button>
+                <span class="spacer"></span>
+                <span class="section-note" id="spot-count"></span>
+            </div>
+            <div class="chip-row" id="tag-bar"></div>
         </div>
 
         <div class="row">
             <div class="col" style="flex:2">
                 <div id="spots"><div class="loading">加载中…</div></div>
             </div>
-            <div class="col">
+            <div class="col aside-col">
                 <div class="card">
-                    <h3>住宿区域</h3>
-                    <div id="hotels" class="loading">加载中…</div>
+                    <h3>住哪一片合适</h3>
+                    <p class="card-note">按预算和玩法分区，点开行程时会用到。</p>
+                    <div id="hotels"><div class="loading">加载中…</div></div>
                 </div>
                 <div class="card">
-                    <h3>交通方式</h3>
-                    <div id="transports" class="loading">加载中…</div>
+                    <h3>城里怎么移动</h3>
+                    <p class="card-note">算交通时间用的就是下面这几档速度。</p>
+                    <div id="transports"><div class="loading">加载中…</div></div>
                 </div>
             </div>
         </div>
 
         <div class="card">
-            <h3>美食店铺</h3>
-            <div id="foods" class="loading">加载中…</div>
+            <h3>值得专门去吃的店</h3>
+            <p class="card-note">不一定顺路，但去了不亏。</p>
+            <div id="foods"><div class="loading">加载中…</div></div>
         </div>
     </div>
 
@@ -80,8 +93,12 @@
             try {
                 const detail = await api('/api/cities/' + cityId);
                 document.getElementById('city-name').textContent = detail.city.name;
-                document.getElementById('city-intro').textContent =
-                    detail.city.intro + '（共 ' + detail.spotCount + ' 个景点）';
+                document.getElementById('city-prov').textContent =
+                    (detail.city.province || '中国') +
+                    (detail.city.season ? ' · 适合 ' + detail.city.season : '');
+                document.getElementById('city-intro').textContent = detail.city.intro || '';
+                document.getElementById('spot-count').textContent =
+                    detail.spotCount + ' 个景点 · ' + (detail.foods ? detail.foods.length : 0) + ' 家店';
                 document.getElementById('btn-plan').href = 'plan-new.html?cityId=' + cityId;
                 document.title = detail.city.name + ' - 旅行方案智能规划';
 
@@ -124,35 +141,36 @@
                     return;
                 }
 
-                box.innerHTML = list.map(s => `
-                    <div class="card" style="margin-bottom:12px">
-                        <div style="display:flex;gap:14px">
-                            ${s.img ? `<img src="${escapeHtml(s.img)}" alt="${escapeHtml(s.name)}"
-                                 style="width:104px;height:78px;object-fit:cover;border-radius:6px;flex:0 0 auto">` : ''}
-                            <div style="flex:1">
-                                <div style="font-size:16px;font-weight:600">${escapeHtml(s.name)}</div>
-                                <div style="color:#5c6673;font-size:13px;margin:6px 0">${escapeHtml(s.intro || '')}</div>
-                                <div style="font-size:12px;color:#9aa4b2">
-                                    开放 ${escapeHtml(s.openTime || '—')} ·
-                                    门票 ${s.ticketPrice ? money(s.ticketPrice) : '免费'} ·
-                                    建议 ${s.suggestMinutes || 90} 分钟
-                                    ${s.season ? ' · 适宜 ' + escapeHtml(s.season) : ''}
-                                    ${s.crowd ? ' · 适合 ' + escapeHtml(s.crowd) : ''}
-                                </div>
-                                <div style="margin-top:8px">
-                                    ${(s.tags || '').split(',').filter(Boolean).map(t =>
-                                        `<span class="tag">${escapeHtml(t.trim())}</span>`).join('')}
-                                </div>
+                box.innerHTML = list.map((s, i) => `
+                    <article class="spot-card">
+                        ${s.img
+                        ? `<img class="spot-thumb" src="${escapeHtml(s.img)}" alt="${escapeHtml(s.name)}" loading="lazy">`
+                        : `<div class="spot-thumb fallback"><span>${String(i + 1).padStart(2, '0')}</span></div>`}
+                        <div class="spot-body">
+                            <div class="spot-top">
+                                <h3>${escapeHtml(s.name)}</h3>
+                                <span class="spot-time">逛 ${s.suggestMinutes || 90} 分钟</span>
                             </div>
-                            <div style="flex:0 0 auto;display:flex;flex-direction:column;gap:6px">
-                                <button class="btn small ghost" data-fav="${s.id}">
-                                    ${favSpots.has(s.id) ? '已收藏' : '收藏'}
-                                </button>
-                                <button class="btn small ghost" data-near="${s.id}"
-                                        data-name="${escapeHtml(s.name)}">附近</button>
+                            <p class="spot-desc">${escapeHtml(s.intro || '')}</p>
+                            <div class="spot-meta">
+                                <span>开门 ${escapeHtml(s.openTime || '—')}</span>
+                                <span>门票 ${s.ticketPrice ? money(s.ticketPrice) : '免费'}</span>
+                                ${s.season ? `<span>适合 ${escapeHtml(s.season)}</span>` : ''}
+                                ${s.crowd ? `<span>同行 ${escapeHtml(s.crowd)}</span>` : ''}
+                            </div>
+                            <div class="spot-tags">
+                                ${(s.tags || '').split(',').filter(Boolean).map(t =>
+                                    `<span class="tag">${escapeHtml(t.trim())}</span>`).join('')}
                             </div>
                         </div>
-                    </div>
+                        <div class="spot-act">
+                            <button class="btn small ghost" data-fav="${s.id}">
+                                ${favSpots.has(s.id) ? '已收藏' : '收藏'}
+                            </button>
+                            <button class="btn small ghost" data-near="${s.id}"
+                                    data-name="${escapeHtml(s.name)}">附近还有什么</button>
+                        </div>
+                    </article>
                 `).join('');
 
                 box.querySelectorAll('button[data-near]').forEach(btn => {
@@ -210,12 +228,12 @@
             const box = document.getElementById('hotels');
             if (!list.length) { box.innerHTML = '<div class="empty">暂无数据</div>'; return; }
             box.innerHTML = list.map(h => `
-                <div style="padding:8px 0;border-bottom:1px dashed #e4e8ef">
-                    <div style="font-weight:600">${escapeHtml(h.name)}</div>
-                    <div style="font-size:12px;color:#9aa4b2">
-                        ${escapeHtml(h.priceLevel || '')} · 人均 ${money(h.avgPrice)}
-                        ${h.intro ? '<br>' + escapeHtml(h.intro) : ''}
+                <div class="mini-item">
+                    <div class="mini-top">
+                        <strong>${escapeHtml(h.name)}</strong>
+                        <span class="mini-num">人均 ${money(h.avgPrice)}</span>
                     </div>
+                    <p>${escapeHtml(h.priceLevel || '')}${h.intro ? ' · ' + escapeHtml(h.intro) : ''}</p>
                 </div>
             `).join('');
         }
@@ -224,12 +242,12 @@
             const box = document.getElementById('transports');
             if (!list.length) { box.innerHTML = '<div class="empty">暂无数据</div>'; return; }
             box.innerHTML = list.map(t => `
-                <div style="padding:8px 0;border-bottom:1px dashed #e4e8ef">
-                    <div style="font-weight:600">${escapeHtml(t.name)}</div>
-                    <div style="font-size:12px;color:#9aa4b2">
-                        ${escapeHtml(t.type || '')} · ${escapeHtml(t.priceDesc || '')}
-                        ${t.avgSpeed ? ' · 约 ' + t.avgSpeed + ' km/h' : ''}
+                <div class="mini-item">
+                    <div class="mini-top">
+                        <strong>${escapeHtml(t.name)}</strong>
+                        <span class="mini-num">${t.avgSpeed ? '约 ' + t.avgSpeed + ' km/h' : ''}</span>
                     </div>
+                    <p>${escapeHtml(t.type || '')}${t.priceDesc ? ' · ' + escapeHtml(t.priceDesc) : ''}</p>
                 </div>
             `).join('');
         }
@@ -239,14 +257,14 @@
             try {
                 const list = await api('/api/cities/' + cityId + '/foods');
                 if (!list.length) { box.innerHTML = '<div class="empty">暂无数据</div>'; return; }
-                box.innerHTML = '<div class="row">' + list.map(f => `
-                    <div class="col" style="min-width:220px">
-                        <div style="font-weight:600">${escapeHtml(f.name)}</div>
-                        <div style="font-size:12px;color:#9aa4b2;margin-top:4px">
-                            招牌：${escapeHtml(f.dish || '—')}<br>
-                            人均 ${money(f.perCapita)} · ${escapeHtml(f.openTime || '')}
-                            ${f.address ? '<br>地址：' + escapeHtml(f.address) : ''}
+                box.innerHTML = '<div class="food-grid">' + list.map(f => `
+                    <div class="food-cell">
+                        <div class="food-top">
+                            <strong>${escapeHtml(f.name)}</strong>
+                            <span class="mini-num">人均 ${money(f.perCapita)}</span>
                         </div>
+                        <p class="food-dish">招牌 · ${escapeHtml(f.dish || '—')}</p>
+                        <p class="food-sub">${escapeHtml(f.openTime || '营业时间未收录')}${f.address ? '<br>' + escapeHtml(f.address) : ''}</p>
                     </div>
                 `).join('') + '</div>';
             } catch (e) {

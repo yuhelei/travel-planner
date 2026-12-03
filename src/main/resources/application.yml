@@ -60,8 +60,10 @@ spring:
 
   web:
     resources:
-      # 静态页面放在 src/main/resources/static 下
-      static-locations: classpath:/static/
+      # 前端页面已从 src/main/resources/static 分离到项目根目录的 frontend/ 下。
+      # file:./frontend/ 放第一位 = 开发时改 HTML/CSS/JS 只需刷新浏览器，不用重启、不用重新打包。
+      # 打包成 jar 时 pom.xml 会把 frontend/ 复制进 classes/static/，classpath 兜底保证 jar 单独拷走也能用。
+      static-locations: file:./frontend/,classpath:/static/
 
 # ---------- 本项目的自定义配置 ----------
 app:

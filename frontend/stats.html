@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据看板 · 行迹</title>
+    <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+
+<body>
+    <div class="container">
+
+        <div class="page-head">
+            <div class="eyebrow">Overview · 平台概况</div>
+            <h1 class="page-title">这些天，大家把行程<br>排成了什么样</h1>
+            <p class="page-sub">
+                下面每个数字都是数据库里真实存在的行数或统计结果，没有做估算。
+                没有接入第三方埋点，所以不展示「转化率」「活跃度」这类算不出来的指标。
+            </p>
+        </div>
+
+        <!-- 零、如果登录了，先说你自己的那一份，别一上来就是全平台冷数字 -->
+        <div class="you-card" id="you-card" style="display:none">
+            <div class="you-avatar" id="you-avatar">·</div>
+            <div class="you-main">
+                <div class="you-line" id="you-line">你好</div>
+                <div class="you-tags" id="you-tags"></div>
+            </div>
+            <a class="btn small ghost" href="profile.html">改一改我的喜好</a>
+        </div>
+
+        <!-- 一、平台规模 -->
+        <section class="section">
+            <div class="section-head">
+                <h3 class="section-title">平台里现在有多少东西</h3>
+                <span class="section-note">实时统计</span>
+            </div>
+            <div class="stat-grid" id="g-scale"><div class="loading">读取中</div></div>
+        </section>
+
+        <!-- 二、使用情况 -->
+        <section class="section">
+            <div class="section-head">
+                <h3 class="section-title">大家用得怎么样</h3>
+                <span class="section-note">采纳率 = 生成后真的保存下来的比例</span>
+            </div>
+            <div class="stat-grid" id="g-use"><div class="loading">读取中</div></div>
+        </section>
+
+        <!-- 三、清单与反馈 -->
+        <section class="section">
+            <div class="section-head">
+                <h3 class="section-title">行李和反馈</h3>
+                <span class="section-note">行李条目 = 打包清单里的一条（比如「充电宝」）</span>
+            </div>
+            <div class="stat-grid" id="g-pack"><div class="loading">读取中</div></div>
+        </section>
+
+        <hr class="rule">
+
+        <!-- 图表 -->
+        <div class="row">
+            <div class="col">
+                <div class="card">
+                    <h3>大家最想去哪儿</h3>
+                    <div class="section-note" style="margin:-8px 0 16px">按生成过行程的次数排序</div>
+                    <div id="hot-cities"><div class="loading">读取中</div></div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                    <h3>大家填得最多的喜好</h3>
+                    <div class="section-note" style="margin:-8px 0 16px">生成行程时勾过的标签，一个人可能勾好几个</div>
+                    <div id="preference"><div class="loading">读取中</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>每天生成了多少份行程</h3>
+            <div class="section-note" style="margin:-8px 0 20px">按日期统计，只显示有记录的日子</div>
+            <div id="daily"><div class="loading">读取中</div></div>
+        </div>
+
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // 统一的统计格：数字用等宽字体 + 进入视口时滚动
+        function cell(label, value, unit, decimals) {
+            const dec = decimals || 0;
+            const v = (value === null || value === undefined) ? 0 : value;
+            return `
+                <div class="stat-cell">
+                    <div class="k">${escapeHtml(label)}</div>
+                    <div class="v">
+                        <span class="count" data-count="${v}" data-decimals="${dec}">0</span>${unit ? '<span class="u">' + unit + '</span>' : ''}
+                    </div>
+                </div>`;
+        }
+
+        async function loadOverview() {
+            let o;
+            try {
+                o = await api('/api/stats/overview');
+            } catch (e) {
+                document.getElementById('g-scale').innerHTML =
+                    '<div class="tip error">加载失败：' + escapeHtml(e.message) + '</div>';
+                return;
+            }
+
+            document.getElementById('g-scale').innerHTML =
+                cell('注册用户', o.userCount, '人') +
+                cell('收录景点', o.spotCount, '处') +
+                cell('收录餐馆', o.foodCount, '家') +
+                cell('保存下来的行程', o.planCount, '份');
+
+            document.getElementById('g-use').innerHTML =
+                cell('生成过多少次方案', o.generateCount, '次') +
+                cell('采纳率', o.adoptRate, '%') +
+                cell('平均评分', o.avgRating, '分', 1) +
+                cell('被收藏', o.favoriteCount, '次');
+
+            document.getElementById('g-pack').innerHTML =
+                cell('行李条目', o.packingTotal, '条') +
+                cell('行李打勾比例', o.packingRate, '%') +
+                cell('自己存的行李模板', o.packingTemplates, '个') +
+                cell('收到的评价', o.feedbackCount, '条');
+
+            // 数字节点是刚插进来的，重新挂一次滚动动画
+            if (typeof initCountUp === 'function') initCountUp();
+            if (typeof initReveal === 'function') initReveal();
+        }
+
+        async function loadCharts() {
+            let c;
+            try {
+                c = await api('/api/stats/charts');
+            } catch (e) {
+                document.getElementById('hot-cities').innerHTML = '<div class="empty">加载失败</div>';
+                return;
+            }
+            drawBars('hot-cities', c.hotCities || [], 'name', 'cnt', '份');
+            drawBars('preference', c.preference || [], 'name', 'value', '人');
+            drawDaily(c.dailyPlans || []);
+        }
+
+        // 用 div 长度画横向条形图，不引第三方图表库
+        function drawBars(mountId, rows, nameKey, valueKey, unit) {
+            const box = document.getElementById(mountId);
+            if (!rows.length) {
+                box.innerHTML = '<div class="empty">还没有数据，先去生成一份行程</div>';
+                return;
+            }
+            const max = Math.max.apply(null, rows.map(r => Number(r[valueKey]) || 0)) || 1;
+            box.innerHTML = rows.map(r => {
+                const v = Number(r[valueKey]) || 0;
+                // 0 就老老实实留空，不要为了「好看」给个最小宽度骗人
+                const pct = v > 0 ? Math.max(4, Math.round(v / max * 100)) : 0;
+                return `
+                <div style="margin-bottom:16px">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+                        <span style="font-size:13.5px">${escapeHtml(r[nameKey] || '')}</span>
+                        <span class="num" style="font-size:12px;color:var(--faint)">${v} ${unit}</span>
+                    </div>
+                    <div class="progress accent"><i style="width:0" data-w="${pct}"></i></div>
+                </div>`;
+            }).join('');
+            // 下一帧再把宽度推上去，条形图才有生长感
+            requestAnimationFrame(() => {
+                box.querySelectorAll('.progress > i').forEach(i => i.style.width = i.dataset.w + '%');
+            });
+        }
+
+        function drawDaily(rows) {
+            const box = document.getElementById('daily');
+            if (!rows.length) {
+                box.innerHTML = '<div class="empty">还没有生成记录</div>';
+                return;
+            }
+            const max = Math.max.apply(null, rows.map(r => Number(r.cnt) || 0)) || 1;
+            box.innerHTML = '<div style="display:flex;align-items:flex-end;gap:10px;min-height:200px;overflow-x:auto;padding-bottom:4px">' +
+                rows.map(r => {
+                    const v = Number(r.cnt) || 0;
+                    const h = v > 0 ? Math.max(8, Math.round(v / max * 150)) : 2;
+                    return `
+                    <div style="text-align:center;min-width:56px;flex:0 0 auto">
+                        <div class="num" style="font-size:12px;color:var(--muted);margin-bottom:6px">${v}</div>
+                        <div style="background:var(--ink);height:${h}px;border-radius:6px 6px 2px 2px;transition:height .6s cubic-bezier(.22,1,.36,1)"></div>
+                        <div class="num" style="font-size:10.5px;color:var(--faint);margin-top:8px;letter-spacing:.04em">
+                            ${escapeHtml(String(r.stat_day || '').slice(5))}
+                        </div>
+                    </div>`;
+                }).join('') + '</div>';
+        }
+
+        // 已登录时，先在顶部显示「你的喜好」，让这页不只是冷冰冰的全站汇总
+        async function loadYou() {
+            if (!currentUser) return;
+            const name = currentUser.nickname || currentUser.username;
+            document.getElementById('you-card').style.display = '';
+            document.getElementById('you-avatar').textContent = (name || '·').slice(0, 1).toUpperCase();
+            document.getElementById('you-line').textContent = name + '，你给自己打的标签是';
+            try {
+                const u = await api('/api/auth/profile');
+                const tags = (u.preferenceTags || '').split(',').map(s => s.trim()).filter(Boolean);
+                document.getElementById('you-tags').innerHTML = tags.length
+                    ? tags.map(t => `<span class="tag on">${escapeHtml(t)}</span>`).join('')
+                    : '<span class="you-empty">还没填。填了之后生成行程会优先挑这类景点。</span>';
+            } catch (e) {
+                document.getElementById('you-tags').innerHTML =
+                    '<span class="you-empty">读取失败，去个人中心看看</span>';
+            }
+        }
+
+        renderNav().then(loadYou);
+        loadOverview();
+        loadCharts();
+    </script>
+</body>
+
+</html>

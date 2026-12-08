@@ -28,6 +28,12 @@ async function ensureCsrf() {
  */
 async function api(path, opt = {}) {
     const method = (opt.method || 'GET').toUpperCase();
+
+    // 静态托管（GitHub Pages 等）没有后端，交给 demo.js 用数据快照应答
+    if (window.DEMO_MODE && window.demoApi) {
+        return window.demoApi(path, method);
+    }
+
     const headers = { 'Accept': 'application/json' };
     const cfg = { method, credentials: 'same-origin', headers };
 

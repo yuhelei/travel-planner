@@ -1,0 +1,41 @@
+name: Deploy to GitHub Pages
+
+# 只发布 frontend/ 目录 —— 那里是纯静态的前端，后端 Java 代码不参与部署。
+# 发布后站点根路径就是 frontend/index.html，访问地址：
+#   https://<用户名>.github.io/travel-planner/
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Pages
+        uses: actions/configure-pages@v5
+
+      - name: 打包 frontend 目录
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./frontend
+
+      - name: 发布
+        id: deployment
+        uses: actions/deploy-pages@v4

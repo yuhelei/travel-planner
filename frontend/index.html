@@ -5,17 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>目的地 · 行迹</title>
-    <link rel="stylesheet" href="css/style.css?v=7">
+    <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 
 <body>
     <div class="container">
 
-        <!-- 首屏：图片做视差，文字在遮罩之上 -->
-        <section class="hero">
+        <!-- 首屏：图片做视差，幕布从中间向两侧展开，往下滚时图片窗口向外铺满 -->
+        <section class="hero" data-no-reveal>
             <div class="hero-media">
                 <img src="assets/img/guangzhou.jpg" alt="城市夜景">
             </div>
+            <div class="hero-mask"></div>
             <div class="hero-inner">
                 <div class="hero-eyebrow">Travel planner · 自助旅行方案</div>
                 <h1 class="hero-title">把一座城市<br>排成一条走得完的线</h1>
@@ -28,6 +29,7 @@
                     <a class="btn ghost" href="#cities">先看看城市</a>
                 </div>
             </div>
+            <div class="hero-hint"><span>向下滚动</span><i></i></div>
         </section>
 
         <!-- 城市列表 -->
@@ -43,8 +45,8 @@
             </div>
 
             <div class="filters">
-                <input type="search" id="kw" placeholder="搜城市名或标签，例如：成都、历史、美食">
-                <button class="btn small" id="btn-search">筛选</button>
+                <input type="search" id="kw" placeholder="输入即筛：城市名或标签，例如 成都、历史、美食" autocomplete="off">
+                <span class="filter-count" id="count"></span>
                 <button class="btn small ghost" id="btn-reset">重置</button>
             </div>
 
@@ -53,20 +55,29 @@
             </div>
         </section>
 
-        <!-- 即将开通：横向轨道，滚动吸附 -->
+        <!-- 即将开通：横向滚动（滚轮 / 方向键 / 箭头），滚动吸附 -->
         <section class="section">
             <div class="section-head">
                 <h3 class="section-title">正在接入的城市</h3>
-                <span class="section-note">点住卡片可以直接横向拖动</span>
+                <span class="section-note">滚轮、方向键或左右箭头都能横向滚动</span>
             </div>
-            <div class="rail">
-                <div class="rail-item"><img src="assets/img/beijing.jpg" alt="北京"><div class="lab"><b>北京</b><span>Beijing</span></div></div>
-                <div class="rail-item"><img src="assets/img/shanghai.jpg" alt="上海"><div class="lab"><b>上海</b><span>Shanghai</span></div></div>
-                <div class="rail-item"><img src="assets/img/shenzhen.jpg" alt="深圳"><div class="lab"><b>深圳</b><span>Shenzhen</span></div></div>
-                <div class="rail-item"><img src="assets/img/hangzhou.jpg" alt="杭州"><div class="lab"><b>杭州</b><span>Hangzhou</span></div></div>
-                <div class="rail-item"><img src="assets/img/chongqing.jpg" alt="重庆"><div class="lab"><b>重庆</b><span>Chongqing</span></div></div>
-                <div class="rail-item"><img src="assets/img/guangzhou.jpg" alt="广州"><div class="lab"><b>广州</b><span>Guangzhou</span></div></div>
+            <div class="rail-wrap">
+                <button class="rail-btn prev" type="button" aria-label="向左滚动">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+                </button>
+                <div class="rail" tabindex="0" aria-label="正在接入的城市，可横向滚动">
+                    <div class="rail-item"><img src="assets/img/beijing.jpg" alt="北京"><div class="lab"><b>北京</b><span>Beijing</span></div></div>
+                    <div class="rail-item"><img src="assets/img/shanghai.jpg" alt="上海"><div class="lab"><b>上海</b><span>Shanghai</span></div></div>
+                    <div class="rail-item"><img src="assets/img/shenzhen.jpg" alt="深圳"><div class="lab"><b>深圳</b><span>Shenzhen</span></div></div>
+                    <div class="rail-item"><img src="assets/img/hangzhou.jpg" alt="杭州"><div class="lab"><b>杭州</b><span>Hangzhou</span></div></div>
+                    <div class="rail-item"><img src="assets/img/chongqing.jpg" alt="重庆"><div class="lab"><b>重庆</b><span>Chongqing</span></div></div>
+                    <div class="rail-item"><img src="assets/img/guangzhou.jpg" alt="广州"><div class="lab"><b>广州</b><span>Guangzhou</span></div></div>
+                </div>
+                <button class="rail-btn next" type="button" aria-label="向右滚动">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                </button>
             </div>
+            <div class="rail-progress"><i></i></div>
         </section>
 
         <!-- 底部关键词跑马灯 -->
@@ -110,6 +121,16 @@
 
         function render(list) {
             const box = document.getElementById('list');
+            const kw = document.getElementById('kw').value.trim();
+            const count = document.getElementById('count');
+
+            // 实时计数：筛一次就更新一次，让人知道筛选真的在跑
+            if (count) {
+                count.textContent = kw
+                    ? '筛出 ' + list.length + ' / ' + allCities.length + ' 座'
+                    : '共 ' + allCities.length + ' 座城市';
+            }
+
             if (!list.length) {
                 box.innerHTML = '<div class="empty">没有匹配的城市，换个关键词试试</div>';
                 return;
@@ -158,14 +179,20 @@
             render(hit);
         }
 
-        document.getElementById('btn-search').onclick = doFilter;
+        // 输入即筛：不用点按钮，边打字边出结果
+        const kwBox = document.getElementById('kw');
+        kwBox.addEventListener('input', doFilter);
+        kwBox.addEventListener('keydown', e => {
+            if (e.key === 'Enter') doFilter();
+            if (e.key === 'Escape') {
+                kwBox.value = '';
+                doFilter();
+            }
+        });
         document.getElementById('btn-reset').onclick = () => {
-            document.getElementById('kw').value = '';
+            kwBox.value = '';
             render(allCities);
         };
-        document.getElementById('kw').addEventListener('keydown', e => {
-            if (e.key === 'Enter') doFilter();
-        });
 
         renderNav();
         loadCities();

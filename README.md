@@ -123,12 +123,27 @@ java -jar target/travel-planner-1.0.0.jar
 |---|---|
 | 滚动触发浮现 | `IntersectionObserver` + `.reveal` 类，按元素顺序错峰 `--d` 延迟 |
 | 视差滚动 | `requestAnimationFrame` 监听滚动，首屏大图 `translateY(scrollY * -0.06)` |
+| **首屏遮罩展开** | 进场时深色幕布从中间向两侧展开露出城市图；往下滚时图片窗口由内缩圆角向外铺满，进度写进 CSS 变量 `--open` |
 | 卡片翻转 | `perspective: 1400px` + `transform-style: preserve-3d`，悬停 `rotateY(180deg)`，触屏点击也可翻 |
-| 横向滚动 | 轨道容器 `overflow-x: auto` + `scroll-snap-type: x mandatory`，鼠标可拖拽 |
+| **横向滚动** | 轨道 `scroll-snap-type: x mandatory` + 滚动吸附。**只有滚动，没有拖拽**：鼠标滚轮（纵向转横向，到头自动放行）、左右箭头按钮、键盘方向键三种方式，轨道下方有进度条 |
 | 吸顶 | `position: sticky` 用于分组小标和城市详情页右侧辅助栏 |
 | 数字滚动 | 看板数值 `data-count` 属性 + `easeOutCubic` 缓动 |
 | 跑马灯 | 内容复制一份 + `@keyframes` 无缝位移 |
 | 无障碍 | `@media (prefers-reduced-motion: reduce)` 关闭全部动画；`@media print` 隐藏侧边栏/首屏/按钮 |
+
+**实时交互增强层**（`app.js` 的 `initEnhance()`，部件全部由 JS 注入，13 个页面一次生效）
+
+| 部件 | 说明 |
+|---|---|
+| 顶部滚动进度条 | 随滚动位置实时伸缩，读到哪一目了然 |
+| 回到顶部 | 滚动超过 360px 后浮现，圆形毛玻璃按钮 |
+| 鼠标跟随光斑 | 暖色径向渐变跟着指针走，仅桌面端 |
+| 按钮点击涟漪 | 按下位置生成水波扩散 |
+| 卡片 3D 倾斜 | 卡片随指针轻微倾斜并带跟随高光（`.card` / `.stat-cell` / `.spot-card` / `.food-cell`） |
+| 大图模糊渐显 | 图片先糊后清再定格，比直接弹出有质感 |
+| 侧边栏实时时钟 | 每秒走一次，带绿色脉冲点 |
+| 骨架微光 | 加载态从「转圈文字」改成横向扫光 |
+| 输入即筛 | 首页搜索框边打字边出结果，右侧实时显示「筛出 n / m 座」 |
 
 **登录页**：左右分栏（`grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr)`），左侧上海外滩实拍图 + 26s 缓慢推镜 + 坐标 / 城市名 / 数据浮层，右侧是登录注册切换卡片。
 

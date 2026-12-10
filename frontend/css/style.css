@@ -2503,3 +2503,537 @@ body.auth-body {
 @media print {
     .demo-badge { display: none; }
 }
+
+/* ============ 24. 实时交互增强层（部件由 app.js 注入） ============ */
+
+/* 24.1 顶部滚动进度条：滚到哪，页面读到哪 */
+.scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    z-index: 300;
+    background: linear-gradient(90deg, var(--accent), #f3a884);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    pointer-events: none;
+}
+
+/* 24.2 鼠标跟随光斑：暖色晕跟着指针走，页面不再是死的一张纸 */
+.cursor-glow {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 18%),
+        rgba(217, 80, 46, .085), rgba(217, 80, 46, 0) 62%);
+}
+
+/* 光斑在内容下面：正文和侧边栏必须压在它上面 */
+.container,
+.auth-wrap {
+    position: relative;
+    z-index: 1;
+}
+
+/* 24.3 回到顶部 */
+.to-top {
+    position: fixed;
+    right: 26px;
+    bottom: 26px;
+    z-index: 200;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    background: rgba(255, 255, 255, .88);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: var(--sh-float);
+    opacity: 0;
+    transform: translateY(14px) scale(.9);
+    pointer-events: none;
+    transition: opacity .3s, transform .35s cubic-bezier(.22, 1, .36, 1), background .2s, color .2s;
+}
+
+.to-top.show {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+.to-top:hover {
+    background: var(--ink);
+    color: #fff;
+}
+
+.to-top svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* 24.4 按钮点击涟漪 */
+.btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: currentColor;
+    opacity: .22;
+    pointer-events: none;
+    animation: ripple-out .65s cubic-bezier(.22, 1, .36, 1) forwards;
+}
+
+@keyframes ripple-out {
+    to {
+        transform: translate(-50%, -50%) scale(2.6);
+        opacity: 0;
+    }
+}
+
+/* 24.5 卡片 3D 倾斜 + 跟随高光
+   选择器带元素名，是为了压过 .reveal.in 的 transform: none */
+.card.tilt,
+.spot-card.tilt,
+.stat-cell.tilt,
+.food-cell.tilt {
+    position: relative;
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s, border-color .3s;
+}
+
+.card.tilt:hover,
+.spot-card.tilt:hover,
+.stat-cell.tilt:hover,
+.food-cell.tilt:hover {
+    transform: perspective(900px) translateY(-3px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    box-shadow: var(--sh-2);
+    border-color: var(--line-2);
+}
+
+.card.tilt::after,
+.spot-card.tilt::after,
+.stat-cell.tilt::after,
+.food-cell.tilt::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(240px circle at var(--gx, 50%) var(--gy, 0%),
+        rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 60%);
+    opacity: 0;
+    transition: opacity .35s;
+}
+
+.card.tilt:hover::after,
+.spot-card.tilt:hover::after,
+.stat-cell.tilt:hover::after,
+.food-cell.tilt:hover::after {
+    opacity: 1;
+}
+
+/* 24.6 大图模糊渐显：先糊后清，比直接弹出来有质感
+   注意不能动 opacity —— 很多图片靠 opacity 压暗做文字衬底 */
+img.img-wait {
+    filter: blur(18px) saturate(.7);
+    transform: scale(1.08);
+}
+
+img.img-in {
+    animation: img-settle 1.1s cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes img-settle {
+    from {
+        filter: blur(18px) saturate(.7);
+        transform: scale(1.08);
+    }
+
+    to {
+        filter: blur(0) saturate(1);
+        transform: none;
+    }
+}
+
+/* 24.7 侧边栏实时时钟 */
+.sider-live {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(18, 19, 26, .04);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .08em;
+    color: var(--faint);
+}
+
+.sider-live .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2fbf71;
+    box-shadow: 0 0 0 3px rgba(47, 191, 113, .18);
+    animation: live-pulse 2s ease-in-out infinite;
+}
+
+.sider-live b {
+    margin-left: auto;
+    color: var(--ink);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes live-pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: .3;
+    }
+}
+
+/* 24.8 加载态改成骨架微光：只有纯文字的 loading 才套用 */
+.loading:not(:has(*)) {
+    border-radius: var(--r-lg);
+    background-color: rgba(18, 19, 26, .03);
+    background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .75) 45%, transparent 70%);
+    background-size: 220% 100%;
+    animation: shimmer 1.5s linear infinite;
+}
+
+@keyframes shimmer {
+    from {
+        background-position: 130% 0;
+    }
+
+    to {
+        background-position: -130% 0;
+    }
+}
+
+/* 24.9 细节：纸面底色带一层暖光、表格行悬停、输入聚焦光环、正文链接下划线 */
+body {
+    background:
+        radial-gradient(1100px 620px at 84% -12%, rgba(217, 80, 46, .07), rgba(217, 80, 46, 0) 62%),
+        radial-gradient(900px 520px at 6% 106%, rgba(24, 89, 76, .05), rgba(24, 89, 76, 0) 60%),
+        var(--paper);
+}
+
+tbody tr {
+    transition: background .18s;
+}
+
+tbody tr:hover {
+    background: rgba(18, 19, 26, .028);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 4px rgba(217, 80, 46, .13);
+}
+
+.page-sub a,
+.card p a,
+.tip a,
+.empty a {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-size .32s cubic-bezier(.22, 1, .36, 1), color .2s;
+}
+
+.page-sub a:hover,
+.card p a:hover,
+.tip a:hover,
+.empty a:hover {
+    background-size: 100% 1px;
+}
+
+/* ============ 25. 首页首屏：遮罩展开 ============ */
+
+/* --open 由 app.js 的 initHeroExpand() 按滚动位置写入：0 = 窗口收着，1 = 完全铺开 */
+.hero {
+    --open: 0;
+}
+
+/* 图片窗口：收着时是一个内缩的圆角窗口，--open 涨到 1 时向外铺满。
+   用 inset 收放盒子 + 圆角裁切，不用 clip-path —— 实测 clip-path 会把同层的
+   滚动提示一起吞掉（截图里完全画不出来）。 */
+.hero-media {
+    inset: calc(6% - var(--open) * 14%) calc(10% - var(--open) * 10%);
+    border-radius: calc(28px + var(--open) * 6px);
+    overflow: hidden;
+}
+
+.hero-media img {
+    transform: scale(calc(1.1 - var(--open) * 0.1));
+}
+
+/* 深色幕布：进场时从中间向两侧展开，露出底下的城市图 */
+.hero-mask {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(11, 12, 16, .26) 0%, rgba(11, 12, 16, .6) 58%, rgba(11, 12, 16, .9) 100%);
+    clip-path: inset(0 50% 0 50%);
+    animation: mask-open 1.15s cubic-bezier(.7, 0, .2, 1) .12s forwards;
+}
+
+@keyframes mask-open {
+    to {
+        clip-path: inset(0);
+    }
+}
+
+/* 首屏文字逐行上浮 */
+.hero-inner > * {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: hero-rise .9s cubic-bezier(.22, 1, .36, 1) forwards;
+}
+
+.hero-inner > *:nth-child(1) {
+    animation-delay: .45s;
+}
+
+.hero-inner > *:nth-child(2) {
+    animation-delay: .56s;
+}
+
+.hero-inner > *:nth-child(3) {
+    animation-delay: .67s;
+}
+
+.hero-inner > *:nth-child(4) {
+    animation-delay: .78s;
+}
+
+@keyframes hero-rise {
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* 右下角的滚动提示：一根往下淌的光线 */
+.hero-hint {
+    position: absolute;
+    right: 34px;
+    bottom: 28px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255, 255, 255, .72);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    /* 这里不能加透明度动画：实测会让这一层在部分渲染环境下整块画不出来 */
+}
+
+.hero-hint i {
+    position: relative;
+    width: 1px;
+    height: 34px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, .28);
+}
+
+.hero-hint i::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -100%;
+    width: 100%;
+    height: 100%;
+    background: #fff;
+    animation: hint-drop 1.9s cubic-bezier(.5, 0, .3, 1) infinite;
+}
+
+@keyframes hint-drop {
+    to {
+        top: 100%;
+    }
+}
+
+/* ============ 26. 横向滚动轨道（已取消拖拽，改为滚动） ============ */
+
+.rail-wrap {
+    position: relative;
+}
+
+.rail {
+    padding: 4px 2px 18px;
+    scroll-padding-left: 2px;
+    outline: none;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.rail::-webkit-scrollbar {
+    display: none;
+}
+
+.rail:focus-visible {
+    border-radius: var(--r);
+    box-shadow: 0 0 0 3px rgba(217, 80, 46, .18);
+}
+
+/* 左右箭头：到头的那一边自动隐藏 */
+.rail-btn {
+    position: absolute;
+    top: 50%;
+    z-index: 5;
+    width: 44px;
+    height: 44px;
+    margin-top: -32px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    background: rgba(255, 255, 255, .92);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: var(--sh-float);
+    transition: transform .25s cubic-bezier(.22, 1, .36, 1), background .2s, color .2s, opacity .25s;
+}
+
+.rail-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.rail-btn:hover {
+    background: var(--ink);
+    color: #fff;
+    transform: scale(1.07);
+}
+
+.rail-btn:disabled {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.rail-btn.prev {
+    left: -14px;
+}
+
+.rail-btn.next {
+    right: -14px;
+}
+
+/* 轨道进度条：替代被隐藏的原生滚动条 */
+.rail-progress {
+    height: 2px;
+    margin-top: 8px;
+    border-radius: 2px;
+    background: var(--line);
+    overflow: hidden;
+}
+
+.rail-progress i {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+    transform-origin: 0 50%;
+    transform: scaleX(.04);
+    transition: transform .12s linear;
+}
+
+.rail-item {
+    transition: transform .4s cubic-bezier(.22, 1, .36, 1);
+}
+
+.rail-item:hover {
+    transform: translateY(-4px);
+}
+
+@media (max-width: 720px) {
+    .rail-btn {
+        display: none;
+    }
+
+    .hero-hint {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-mask {
+        animation: none;
+        clip-path: inset(0);
+    }
+
+    .hero-inner > * {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+
+    .hero-hint i::after {
+        animation: none;
+    }
+
+    .tilt,
+    .card.tilt,
+    .spot-card.tilt,
+    .stat-cell.tilt,
+    .food-cell.tilt {
+        transform: none !important;
+    }
+}
+
+/* 筛选条右侧的实时计数 */
+.filter-count {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: .04em;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.filters input[type=search] {
+    flex: 1 1 280px;
+    max-width: 420px;
+}
+
+@media (max-width: 720px) {
+    .filter-count {
+        margin-left: 0;
+        width: 100%;
+    }
+}

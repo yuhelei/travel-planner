@@ -3,7 +3,8 @@
      1. api()       —— 统一请求，自动带 CSRF 令牌、自动处理错误
      2. toast()     —— 页面顶部的小提示
      3. renderNav() —— 悬浮岛式侧边栏（自动显示登录/未登录状态）
-     4. 滚动动效    —— 进入视口浮现、首屏视差、数字滚动、轨道拖拽
+     4. 滚动动效    —— 进入视口浮现、首屏视差、数字滚动、轨道横向滚动
+     5. 增强层      —— 滚动进度条、回到顶部、鼠标光斑、按钮涟漪、卡片倾斜、大图渐显
    ============================================================ */
 
 let csrfToken = '';
@@ -210,8 +211,15 @@ async function renderNav() {
     }
     sider.appendChild(foot);
 
+    // 实时时钟：每秒走一次，放在用户区下面
+    sider.appendChild(el('div', 'sider-live',
+        '<i class="dot"></i><span>实时</span><b id="sider-clock">--:--:--</b>'));
+
     // 挂到 body 最前面（.sider 是 fixed，位置不受影响）
     document.body.insertBefore(sider, document.body.firstChild);
+
+    // 侧边栏是异步渲染的，时钟要等它挂上去再启动
+    startClock();
 
     // 小屏时底部胶囊条需要占位，避免内容被压
     document.body.classList.add('has-sider');
@@ -322,31 +330,215 @@ function initCountUp() {
     nodes.forEach(n => io.observe(n));
 }
 
-/** 横向轨道支持鼠标拖拽（触屏本身就是原生滑动） */
-function initRailDrag() {
+/**
+ * 横向轨道：只做「滚动」，不再支持按住拖拽。
+ * 三种滚动方式：鼠标滚轮（纵向滚动量转横向）、左右箭头按钮、键盘方向键。
+ * 到底或到头时自动放行，不会把页面纵向滚动卡住。
+ */
+function initRailScroll() {
     document.querySelectorAll('.rail').forEach(rail => {
-        let down = false, startX = 0, startLeft = 0;
-        rail.addEventListener('mousedown', e => {
-            down = true;
-            startX = e.pageX;
-            startLeft = rail.scrollLeft;
-            rail.style.cursor = 'grabbing';
-        });
-        window.addEventListener('mouseup', () => {
-            if (!down) return;
-            down = false;
-            rail.style.cursor = '';
-        });
-        rail.addEventListener('mousemove', e => {
-            if (!down) return;
+        const wrap = rail.closest('.rail-wrap');
+        const prev = wrap ? wrap.querySelector('.rail-btn.prev') : null;
+        const next = wrap ? wrap.querySelector('.rail-btn.next') : null;
+        const bar = wrap && wrap.parentElement
+            ? wrap.parentElement.querySelector('.rail-progress i')
+            : null;
+
+        const maxScroll = () => rail.scrollWidth - rail.clientWidth;
+
+        const sync = () => {
+            const m = maxScroll();
+            const p = m > 0 ? rail.scrollLeft / m : 0;
+            if (bar) bar.style.transform = 'scaleX(' + Math.max(0.04, p).toFixed(4) + ')';
+            if (prev) prev.disabled = rail.scrollLeft <= 2;
+            if (next) next.disabled = rail.scrollLeft >= m - 2;
+            rail.classList.toggle('is-end', m - rail.scrollLeft <= 2);
+        };
+
+        const step = (dir) => {
+            rail.scrollBy({
+                left: dir * rail.clientWidth * 0.82,
+                behavior: REDUCE ? 'auto' : 'smooth'
+            });
+        };
+
+        if (prev) prev.addEventListener('click', () => step(-1));
+        if (next) next.addEventListener('click', () => step(1));
+
+        // 滚轮：纵向滚动量转成横向。到头了就放行，页面照常往下滚
+        rail.addEventListener('wheel', (e) => {
+            if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+            const m = maxScroll();
+            if (m <= 0) return;
+            const atStart = rail.scrollLeft <= 1;
+            const atEnd = rail.scrollLeft >= m - 1;
+            if ((e.deltaY > 0 && atEnd) || (e.deltaY < 0 && atStart)) return;
             e.preventDefault();
-            rail.scrollLeft = startLeft - (e.pageX - startX) * 1.2;
+            rail.scrollLeft += e.deltaY;
+        }, { passive: false });
+
+        rail.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
         });
-        // 拖拽时别把卡片点击带出来
-        rail.addEventListener('click', e => {
-            if (Math.abs(rail.scrollLeft - startLeft) > 6) e.preventDefault();
-        }, true);
+
+        let ticking = false;
+        rail.addEventListener('scroll', () => {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => { sync(); ticking = false; });
+        }, { passive: true });
+        window.addEventListener('resize', sync);
+        sync();
     });
+}
+
+/**
+ * 首屏遮罩展开：往下滚时，图片窗口向外铺满整块首屏。
+ * 进度写进 CSS 变量 --open（0 → 1），具体怎么变由 style.css 决定。
+ */
+function initHeroExpand() {
+    const hero = document.querySelector('.hero');
+    if (!hero) return;
+    let ticking = false;
+    const apply = () => {
+        const span = Math.max(1, hero.offsetHeight * 0.55);
+        const p = Math.min(1, Math.max(0, window.scrollY / span));
+        hero.style.setProperty('--open', p.toFixed(3));
+        ticking = false;
+    };
+    window.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(apply);
+    }, { passive: true });
+    apply();
+}
+
+/** 侧边栏里的实时时钟：每秒走一次，证明页面是活的 */
+function startClock() {
+    const node = document.getElementById('sider-clock');
+    if (!node) return;
+    const pad = n => String(n).padStart(2, '0');
+    const tick = () => {
+        const d = new Date();
+        node.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    };
+    tick();
+    setInterval(tick, 1000);
+}
+
+/**
+ * 全站交互增强层。全部靠 JS 注入，不改各页面的 HTML 结构，
+ * 所以 13 个页面一次生效。
+ *   - 顶部滚动进度条 / 回到顶部
+ *   - 鼠标跟随光斑（仅桌面）
+ *   - 按钮点击涟漪
+ *   - 卡片 3D 倾斜 + 高光
+ *   - 大图模糊渐显
+ */
+function initEnhance() {
+    const fine = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+
+    /* --- 顶部滚动进度条 + 回到顶部 --- */
+    const bar = el('div', 'scroll-progress');
+    document.body.appendChild(bar);
+
+    const top = el('button', 'to-top');
+    top.type = 'button';
+    top.setAttribute('aria-label', '回到顶部');
+    top.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+    top.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: REDUCE ? 'auto' : 'smooth' });
+    });
+    document.body.appendChild(top);
+
+    let ticking = false;
+    const onScroll = () => {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - doc.clientHeight;
+        const p = max > 0 ? window.scrollY / max : 0;
+        bar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+        top.classList.toggle('show', window.scrollY > 360);
+        ticking = false;
+    };
+    window.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(onScroll);
+    }, { passive: true });
+    onScroll();
+
+    /* --- 鼠标跟随光斑 --- */
+    if (fine && !REDUCE) {
+        const glow = el('div', 'cursor-glow');
+        document.body.appendChild(glow);
+        let mx = 0, my = 0, pending = false;
+        window.addEventListener('pointermove', (e) => {
+            mx = e.clientX; my = e.clientY;
+            if (pending) return;
+            pending = true;
+            requestAnimationFrame(() => {
+                glow.style.setProperty('--mx', mx + 'px');
+                glow.style.setProperty('--my', my + 'px');
+                pending = false;
+            });
+        }, { passive: true });
+    }
+
+    /* --- 按钮涟漪 --- */
+    if (!REDUCE) {
+        document.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest('.btn');
+            if (!btn || btn.disabled) return;
+            const r = btn.getBoundingClientRect();
+            const size = Math.max(r.width, r.height);
+            const dot = el('span', 'ripple');
+            dot.style.width = dot.style.height = size + 'px';
+            dot.style.left = (e.clientX - r.left) + 'px';
+            dot.style.top = (e.clientY - r.top) + 'px';
+            btn.appendChild(dot);
+            setTimeout(() => dot.remove(), 700);
+        });
+    }
+
+    /* --- 卡片 3D 倾斜 + 跟随高光 --- */
+    if (fine && !REDUCE) {
+        document.querySelectorAll('.card, .spot-card, .stat-cell, .food-cell').forEach(n => {
+            if (n.dataset.noTilt !== undefined) return;
+            if (n.closest('.modal') || n.closest('.sider')) return;
+            n.classList.add('tilt');
+            n.addEventListener('pointermove', (e) => {
+                const r = n.getBoundingClientRect();
+                const x = (e.clientX - r.left) / r.width - .5;
+                const y = (e.clientY - r.top) / r.height - .5;
+                n.style.setProperty('--rx', (-y * 4.5).toFixed(2) + 'deg');
+                n.style.setProperty('--ry', (x * 4.5).toFixed(2) + 'deg');
+                n.style.setProperty('--gx', (e.clientX - r.left).toFixed(1) + 'px');
+                n.style.setProperty('--gy', (e.clientY - r.top).toFixed(1) + 'px');
+            });
+            n.addEventListener('pointerleave', () => {
+                n.style.setProperty('--rx', '0deg');
+                n.style.setProperty('--ry', '0deg');
+            });
+        });
+    }
+
+    /* --- 大图模糊渐显：先糊后清，比直接出现有质感 --- */
+    document.querySelectorAll('.hero-media img, .flip-front img, .rail-item img, .spot-thumb, .auth-visual img')
+        .forEach(img => {
+            if (img.dataset.noFade !== undefined) return;
+            if (img.complete && img.naturalWidth) {
+                img.classList.add('img-in');
+                return;
+            }
+            img.classList.add('img-wait');
+            img.addEventListener('load', () => {
+                img.classList.remove('img-wait');
+                img.classList.add('img-in');
+            }, { once: true });
+            img.addEventListener('error', () => img.classList.remove('img-wait'), { once: true });
+        });
 }
 
 /** 卡片翻面：触屏没有 hover，点一下翻过来 */
@@ -367,8 +559,11 @@ document.addEventListener('DOMContentLoaded', () => {
     initReveal();
     initParallax();
     initCountUp();
-    initRailDrag();
+    initRailScroll();
+    initHeroExpand();
     initFlipTap();
+    initEnhance();
+    startClock();
 });
 
 /* ---------- 5. 小工具 ---------- */

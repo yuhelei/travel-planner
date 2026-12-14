@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>行程详情 - 旅行方案智能规划</title>
-    <link rel="stylesheet" href="css/style.css?v=11">
+    <link rel="stylesheet" href="css/style.css?v=12">
     <!-- 打印样式：导出 PDF 走浏览器打印，这里把按钮、导航、拖拽位都藏掉 -->
     <style>
         @media print {
@@ -53,7 +53,7 @@
                     <span class="section-note" style="margin-right:2px">相关页面</span>
                     <a class="btn small ghost" id="link-foods" href="#">美食与贴士</a>
                     <a class="btn small ghost" id="link-packing" href="#">打包清单</a>
-                    <a class="btn small ghost" id="link-map" href="#">地图路线</a>
+                    <a class="btn small ghost" id="link-map" href="#">全屏地图</a>
                     <a class="btn small ghost" id="link-share" href="#">分享与协作</a>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -71,9 +71,10 @@
             </div>
         </div>
 
-        <!-- 天气 + 路线板块：现在是示例数据，接入腾讯位置服务后自动换成真实预报和路线 -->
+        <!-- 天气板块：示例数据，接入腾讯位置服务天气接口后自动换成真实预报 -->
         <div class="card" id="weather-panel" data-no-reveal></div>
-        <div class="card" id="route-panel" data-no-reveal></div>
+        <!-- 地图与路线：全程路线（真实数据）+ 两点导航（占位），合成一个板块 -->
+        <div class="card" id="map-panel" data-no-reveal></div>
 
         <div id="days"></div>
         <div id="calendar" style="display:none"></div>
@@ -114,8 +115,8 @@
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js?v=11"></script>
-    <script src="js/panels.js?v=11"></script>
+    <script src="js/app.js?v=12"></script>
+    <script src="js/panels.js?v=12"></script>
     <script>
         const planId = query('id');
         let detail = null;       // { plan, days, itemsByDay, conflicts }
@@ -150,13 +151,18 @@
             }
         }
 
-        /* ---------- 天气 + 路线板块 ---------- */
+        /* ---------- 天气 + 地图与路线板块 ---------- */
 
         function renderPanels() {
             const p = detail.plan || {};
-            renderWeatherPanel(document.getElementById('weather-panel'), { city: p.cityName || '这座城市' });
+            // 天气跟着行程走：出发日期 + 天数，日期标签显示的是真实出行日期
+            renderWeatherPanel(document.getElementById('weather-panel'), {
+                city: p.cityName || '这座城市',
+                startDate: p.startDate || '',
+                days: p.days || 3
+            });
 
-            // 行程里出现过的景点名，去重后作为路线的起终点候选
+            // 行程里出现过的景点名，去重后作为两点导航的起终点候选
             const names = [];
             (detail.days || []).forEach(d => {
                 (detail.itemsByDay[d.dayIndex] || []).forEach(it => {
@@ -164,7 +170,11 @@
                     if (n && !names.includes(n)) names.push(n);
                 });
             });
-            renderRoutePanel(document.getElementById('route-panel'), { spots: names.slice(0, 12) });
+            renderMapPanel(document.getElementById('map-panel'), {
+                planId: planId,
+                spots: names.slice(0, 12),
+                fullMapUrl: 'map.html?planId=' + planId
+            });
         }
 
         /* ---------- 头部 ---------- */

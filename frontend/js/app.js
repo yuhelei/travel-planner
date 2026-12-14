@@ -780,6 +780,25 @@ function query(name) {
     return new URLSearchParams(location.search).get(name);
 }
 
+/* ---------- 6. 景点实拍图映射 ----------
+   数据库里 t_spot.img 目前是空的，后台也没有改图接口。
+   这里按「城市 + 景点名」兜底：数据库有图就用数据库的，没有再用这张表。
+   图片来自视觉中国（带水印，仅课程设计演示用），以后在后台补了 img 字段，
+   这张表里的对应项可以直接删掉，不会冲突。 */
+const SPOT_IMG = {
+    '成都|春熙路': 'assets/spots/chengdu-tv-tower.jpg',
+    '成都|东郊记忆': 'assets/spots/chengdu-red-brick.jpg',
+    '西安|大雁塔': 'assets/spots/xian-dayanta-qinling.jpg',
+    '西安|钟楼': 'assets/spots/xian-bell-tower-night.jpg'
+};
+
+/** 取景点图片地址：优先数据库字段，其次本地映射，都没有就返回空 */
+function spotImage(spot, cityName) {
+    if (!spot) return '';
+    if (spot.img) return spot.img;
+    return SPOT_IMG[(cityName || '') + '|' + (spot.name || '')] || '';
+}
+
 // 校验登录，没登录就弹出登录卡片（页面级调用）
 // 注意：/api/auth/me 没登录时返回的是 code=0 + user=null，不能只看请求成功
 async function requireLogin() {

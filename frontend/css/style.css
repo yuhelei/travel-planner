@@ -4113,3 +4113,169 @@ body.auth-open {
         max-width: calc(100% - 32px);
     }
 }
+
+/* ============ 31. 天气板块的城市选择 / 紧凑模式 / 地图板块标签页 ============ */
+
+/* 31.1 天气板块右上角：城市下拉 + 「待接入」标签 */
+.wx-head-act {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.wx-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.wx-pick select {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.wx-pick select:hover,
+.wx-pick select:focus-visible {
+    border-color: var(--ink);
+    outline: none;
+}
+
+/* 31.2 紧凑模式：出行贴士页用，只留一行摘要 + 建议 */
+.wx-compact-main {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.wx-compact-main .wx-ico {
+    font-size: 30px;
+}
+
+.wx-compact-main b {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.wx-compact-main span {
+    display: block;
+    margin-top: 3px;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.wx-compact .wx-tips {
+    margin-bottom: 10px;
+}
+
+/* 31.3 地图与路线板块：标题行 + 两个标签页 */
+.map-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.map-head h3 {
+    margin: 0 0 4px;
+}
+
+.map-head .card-note {
+    margin: 0;
+}
+
+.map-head-act {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.map-tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 16px;
+    border-radius: 999px;
+    background: #f1f0ec;
+}
+
+.map-tabs button {
+    height: 32px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+}
+
+.map-tabs button:hover {
+    color: var(--ink);
+}
+
+.map-tabs button.on {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--sh-1);
+}
+
+/* 31.4 全程路线：画布 + 图例 + 每天的通勤表 */
+.trip-map-box {
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    overflow: hidden;
+}
+
+.trip-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 4px;
+}
+
+.trip-line-day {
+    margin-top: 18px;
+}
+
+.trip-line-day h4 {
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.trip-line-day table {
+    width: 100%;
+}
+
+@media (max-width: 760px) {
+    .wx-head,
+    .map-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .map-tabs {
+        width: 100%;
+    }
+
+    .map-tabs button {
+        flex: 1;
+    }
+}

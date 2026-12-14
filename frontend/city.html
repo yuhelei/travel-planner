@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>城市详情 - 旅行方案智能规划</title>
-    <link rel="stylesheet" href="css/style.css?v=11">
+    <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 
 <body>
@@ -74,10 +74,11 @@
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js?v=11"></script>
-    <script src="js/panels.js?v=11"></script>
+    <script src="js/app.js?v=12"></script>
+    <script src="js/panels.js?v=12"></script>
     <script>
         const cityId = query('id');
+        let cityName = '';
         let tags = [];
         let activeTag = '';
         const favSpots = new Set();   // 我收藏过的景点 id
@@ -101,6 +102,7 @@
             }
             try {
                 const detail = await api('/api/cities/' + cityId);
+                cityName = detail.city.name;
                 document.getElementById('city-name').textContent = detail.city.name;
                 document.getElementById('city-prov').textContent =
                     (detail.city.province || '中国') +
@@ -151,10 +153,12 @@
                     return;
                 }
 
-                box.innerHTML = list.map((s, i) => `
+                box.innerHTML = list.map((s, i) => {
+                    const img = spotImage(s, cityName);
+                    return `
                     <article class="spot-card">
-                        ${s.img
-                        ? `<img class="spot-thumb" src="${escapeHtml(s.img)}" alt="${escapeHtml(s.name)}" loading="lazy">`
+                        ${img
+                        ? `<img class="spot-thumb" src="${escapeHtml(img)}" alt="${escapeHtml(s.name)}" loading="lazy">`
                         : `<div class="spot-thumb fallback"><span>${String(i + 1).padStart(2, '0')}</span></div>`}
                         <div class="spot-body">
                             <div class="spot-top">
@@ -181,7 +185,8 @@
                                     data-name="${escapeHtml(s.name)}">附近还有什么</button>
                         </div>
                     </article>
-                `).join('');
+                `;
+                }).join('');
 
                 box.querySelectorAll('button[data-near]').forEach(btn => {
                     btn.onclick = () => showNearby(btn.dataset.near, btn.dataset.name);

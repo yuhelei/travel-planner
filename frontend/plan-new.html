@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>做规划 - 旅行方案智能规划</title>
-    <link rel="stylesheet" href="css/style.css?v=11">
+    <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 
 <body>
@@ -70,12 +70,16 @@
             </form>
         </div>
 
+        <!-- 选城市、选日期时就看到那几天的天气（示例数据，待接入真实接口） -->
+        <div class="card" id="weather-panel" data-no-reveal></div>
+
         <div id="result"></div>
     </div>
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js?v=11"></script>
+    <script src="js/app.js?v=12"></script>
+    <script src="js/panels.js?v=12"></script>
     <script>
         // 偏好标签固定这几类，和任务书里的"兴趣标签"对应
         const PREF_TAGS = ['自然风光', '人文历史', '亲子', '美食', '购物', '摄影', '夜生活'];
@@ -103,13 +107,49 @@
                 sel.innerHTML = list.map(c =>
                     `<option value="${c.id}">${escapeHtml(c.name)}</option>`
                 ).join('');
+                cityNames = list.map(c => c.name);
                 // 从 city.html 点进来时带上 cityId
                 const want = query('cityId');
                 if (want) sel.value = want;
                 // 上次填过、但登录状态失效被踢去登录页的，这里把内容填回来
                 restoreForm();
+                syncWeather();
             } catch (e) {
                 sel.innerHTML = '<option value="">城市加载失败</option>';
+            }
+        }
+
+        /* ---------- 天气：跟着「目的地 / 出发日期 / 天数」联动 ---------- */
+
+        let cityNames = [];
+
+        // 表单里的城市下拉换成名字
+        function pickedCityName() {
+            const sel = document.getElementById('city');
+            const opt = sel.options[sel.selectedIndex];
+            return opt ? opt.textContent : '';
+        }
+
+        // 把表单当前的选择同步给天气板块
+        function syncWeather() {
+            const box = document.getElementById('weather-panel');
+            if (!box) return;
+            const next = {
+                city: pickedCityName(),
+                startDate: document.getElementById('startDate').value,
+                days: Number(document.getElementById('days').value) || 3
+            };
+            if (typeof box.__refreshWeather === 'function') {
+                box.__refreshWeather(next);
+            } else {
+                renderWeatherPanel(box, Object.assign({ cities: cityNames }, next, {
+                    // 在天气板块里换城市，表单里的目的地也跟着换
+                    onCity: (name) => {
+                        const sel = document.getElementById('city');
+                        const hit = Array.from(sel.options).find(o => o.textContent === name);
+                        if (hit) { sel.value = hit.value; saveForm(); }
+                    }
+                }));
             }
         }
 
@@ -251,6 +291,17 @@
         };
         renderTagBox();
         loadCities();
+
+        // 目的地 / 出发日期 / 天数 任一变化，天气板块跟着重画
+        ['city', 'startDate'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', syncWeather);
+        });
+        const daysBox = document.getElementById('days');
+        if (daysBox) {
+            daysBox.addEventListener('change', syncWeather);
+            daysBox.addEventListener('input', syncWeather);
+        }
     </script>
 </body>
 

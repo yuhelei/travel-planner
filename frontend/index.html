@@ -5,130 +5,139 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>目的地 · 行迹</title>
-    <link rel="stylesheet" href="css/style.css?v=9">
+    <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 
 <body>
-    <div class="container">
-
-        <!-- 首屏：图片做视差，幕布从中间向两侧展开，往下滚时图片窗口向外铺满 -->
-        <section class="hero" data-no-reveal>
-            <div class="hero-media">
-                <img src="assets/img/guangzhou.jpg" alt="城市夜景">
-            </div>
-            <div class="hero-mask"></div>
-            <div class="hero-inner">
-                <div class="hero-eyebrow">Travel planner · 自助旅行方案</div>
-                <h1 class="hero-title">把一座城市<br>排成一条走得完的线</h1>
-                <p class="hero-desc">
-                    告诉平台你从哪来、去几天、几个人、花多少，它会把景点、通勤、吃饭和住哪儿排进逐日时间轴，
-                    并且允许你拖着改——改完自动重算时间和预算。
-                </p>
-                <div class="actions">
-                    <a class="btn" href="plan-new.html">开始做规划</a>
-                    <a class="btn ghost" href="#cities">先看看城市</a>
-                </div>
-            </div>
-            <div class="hero-hint"><span>向下滚动</span><i></i></div>
-        </section>
-
-        <!-- 城市列表 -->
-        <section class="section" id="cities">
-            <div class="sticky-label">01 — 选择目的地</div>
-
-            <div class="page-head" data-no-reveal>
-                <h2 class="page-title">现在能规划的城市</h2>
-                <p class="page-sub">
-                    每座城市的景点、餐馆、住宿区域和交通方式都是内置数据，生成行程时会按你的偏好标签挑。
-                    把鼠标停在卡片上可以翻过来看细节。
-                </p>
-            </div>
-
-            <div class="filters">
-                <input type="search" id="kw" placeholder="输入即筛：城市名或标签，例如 成都、历史、美食" autocomplete="off">
-                <span class="filter-count" id="count"></span>
-                <button class="btn small ghost" id="btn-reset">重置</button>
-            </div>
-
-            <div id="list" class="city-grid">
-                <div class="loading">正在读取城市</div>
-            </div>
-        </section>
-
-        <!-- 正在接入：自动横向滚动（无缝循环），鼠标移上去暂停，方向键 / 箭头仍可手动滚 -->
-        <section class="section">
-            <div class="section-head">
-                <h3 class="section-title">正在接入的城市</h3>
-                <div class="rail-tools">
-                    <span class="section-note">自动横向滚动，鼠标移上去暂停</span>
-                    <button class="rail-toggle" type="button" aria-pressed="false" aria-label="暂停或继续自动滚动">
-                        <i></i><span>暂停</span>
-                    </button>
-                </div>
-            </div>
-            <div class="rail-wrap">
-                <button class="rail-btn prev" type="button" aria-label="向左滚动">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-                </button>
-                <div class="rail" data-auto tabindex="0" aria-label="正在接入的城市，自动横向滚动">
-                    <div class="rail-item"><img src="assets/img/beijing.jpg" alt="北京"><div class="lab"><b>北京</b><span>Beijing</span></div></div>
-                    <div class="rail-item"><img src="assets/img/shanghai.jpg" alt="上海"><div class="lab"><b>上海</b><span>Shanghai</span></div></div>
-                    <div class="rail-item"><img src="assets/img/shenzhen.jpg" alt="深圳"><div class="lab"><b>深圳</b><span>Shenzhen</span></div></div>
-                    <div class="rail-item"><img src="assets/img/hangzhou.jpg" alt="杭州"><div class="lab"><b>杭州</b><span>Hangzhou</span></div></div>
-                    <div class="rail-item"><img src="assets/img/chongqing.jpg" alt="重庆"><div class="lab"><b>重庆</b><span>Chongqing</span></div></div>
-                    <div class="rail-item"><img src="assets/img/guangzhou.jpg" alt="广州"><div class="lab"><b>广州</b><span>Guangzhou</span></div></div>
-                </div>
-                <button class="rail-btn next" type="button" aria-label="向右滚动">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-                </button>
-            </div>
-            <div class="rail-progress"><i></i></div>
-        </section>
-
-        <!-- 底部：三步上手（替换原来那条只是好看、没有任何用处的关键词跑马灯） -->
-        <section class="section howto">
-            <div class="section-head">
-                <h3 class="section-title">三步做出一条走得完的行程</h3>
-                <span class="section-note">时间和预算自己算，你只管挑</span>
-            </div>
-            <ol class="steps">
-                <li class="step">
-                    <span class="step-no">01</span>
-                    <h4>填出发信息</h4>
-                    <p>选城市、出发日期、玩几天、几个人、预算上限，再勾几个偏好标签，比如历史、美食、亲子。</p>
-                </li>
-                <li class="step">
-                    <span class="step-no">02</span>
-                    <h4>在时间轴上改</h4>
-                    <p>景点按天排好，通勤耗时和门票自动算进去。不满意就调顺序，锁定的景点重排时不会被打乱。</p>
-                </li>
-                <li class="step">
-                    <span class="step-no">03</span>
-                    <h4>照着清单出发</h4>
-                    <p>行程里直接生成打包清单、美食清单和地图路线，也可以把链接分享给同行的人。</p>
-                </li>
-            </ol>
+    <!-- 第一屏：门面。整屏视频铺满，往下滚时纸面从底部升起盖住它（遮罩展开 + 视差） -->
+    <section class="hero" data-no-reveal>
+        <div class="hero-media">
+            <video class="hero-video" autoplay muted loop playsinline preload="metadata"
+                   poster="assets/video/hero-poster.jpg" aria-hidden="true">
+                <source src="assets/video/hero.mp4" type="video/mp4">
+            </video>
+        </div>
+        <div class="hero-mask"></div>
+        <div class="hero-inner">
+            <div class="hero-eyebrow">行迹 · 自助旅行方案</div>
+            <h1 class="hero-title">把一座城市<br>排成一条走得完的线</h1>
+            <p class="hero-desc">
+                选好城市，填上玩几天、几个人、预算多少。几秒钟给你一份能照着走的行程：
+                每天去哪儿、怎么过去、吃什么、住哪儿，花多少钱都算清楚。哪里不满意，点一下就能改。
+            </p>
             <div class="actions">
                 <a class="btn" href="plan-new.html">开始做规划</a>
-                <a class="btn ghost" href="my-plans.html">看我的行程</a>
+                <a class="btn ghost" href="#cities">先看看城市</a>
             </div>
-        </section>
+            <ul class="hero-points">
+                <li>不用自己翻攻略</li>
+                <li>改了自动重算时间和预算</li>
+                <li>天气、路线、清单一屏看完</li>
+            </ul>
+        </div>
+    </section>
 
-        <footer class="site-foot">
-            <nav class="foot-links" aria-label="页脚导航">
-                <a href="index.html">目的地</a>
-                <a href="plan-new.html">做规划</a>
-                <a href="my-plans.html">我的行程</a>
-                <a href="stats.html">数据看板</a>
-                <a href="profile.html">个人中心</a>
-            </nav>
-            <div class="foot-meta">行迹 · 旅行方案智能规划平台</div>
-        </footer>
-    </div>
+    <!-- 第二屏起：功能板块。整块纸面从首屏底部升上来 -->
+    <main class="sheet">
+        <div class="container">
+
+            <!-- 城市列表 -->
+            <section class="section" id="cities">
+                <div class="sticky-label">01 — 选择目的地</div>
+
+                <div class="page-head" data-no-reveal>
+                    <h2 class="page-title">现在能规划的城市</h2>
+                    <p class="page-sub">
+                        每座城市要去的景点、吃饭的地方、住哪一片、怎么坐车，平台都已经提前整理好。
+                        行程生成时会按你勾的偏好来挑。把鼠标停在卡片上可以翻过来看细节。
+                    </p>
+                </div>
+
+                <div class="filters">
+                    <div class="filter-input">
+                        <input type="search" id="kw" placeholder="输入即筛：城市名或标签，例如 成都、历史、美食" autocomplete="off">
+                        <button class="filter-clear" id="btn-clear" type="button" aria-label="清空输入" hidden>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
+                    </div>
+                    <span class="filter-count" id="count"></span>
+                </div>
+
+                <div id="list" class="city-grid">
+                    <div class="loading">正在读取城市</div>
+                </div>
+            </section>
+
+            <!-- 正在接入：自动横向滚动（无缝循环），鼠标移上去自动停，方向键 / 箭头仍可手动滚 -->
+            <section class="section">
+                <div class="section-head">
+                    <h3 class="section-title">正在接入的城市</h3>
+                    <span class="section-note">自动滚动，鼠标移上去停</span>
+                </div>
+                <div class="rail-wrap">
+                    <button class="rail-btn prev" type="button" aria-label="向左滚动">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+                    </button>
+                    <div class="rail" data-auto tabindex="0" aria-label="正在接入的城市，自动横向滚动">
+                        <div class="rail-item"><img src="assets/img/beijing.jpg" alt="北京"><div class="lab"><b>北京</b><span>Beijing</span></div></div>
+                        <div class="rail-item"><img src="assets/img/shanghai.jpg" alt="上海"><div class="lab"><b>上海</b><span>Shanghai</span></div></div>
+                        <div class="rail-item"><img src="assets/img/shenzhen.jpg" alt="深圳"><div class="lab"><b>深圳</b><span>Shenzhen</span></div></div>
+                        <div class="rail-item"><img src="assets/img/hangzhou.jpg" alt="杭州"><div class="lab"><b>杭州</b><span>Hangzhou</span></div></div>
+                        <div class="rail-item"><img src="assets/img/chongqing.jpg" alt="重庆"><div class="lab"><b>重庆</b><span>Chongqing</span></div></div>
+                        <div class="rail-item"><img src="assets/img/guangzhou.jpg" alt="广州"><div class="lab"><b>广州</b><span>Guangzhou</span></div></div>
+                    </div>
+                    <button class="rail-btn next" type="button" aria-label="向右滚动">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                    </button>
+                </div>
+                <div class="rail-progress"><i></i></div>
+            </section>
+
+            <!-- 三步上手 -->
+            <section class="section howto">
+                <div class="section-head">
+                    <h3 class="section-title">三步做出一条走得完的行程</h3>
+                    <span class="section-note">时间和预算自己算，你只管挑</span>
+                </div>
+                <ol class="steps">
+                    <li class="step">
+                        <span class="step-no">01</span>
+                        <h4>填出发信息</h4>
+                        <p>选城市、出发日期、玩几天、几个人、预算上限，再勾几个偏好，比如历史、美食、亲子。</p>
+                    </li>
+                    <li class="step">
+                        <span class="step-no">02</span>
+                        <h4>在行程上改</h4>
+                        <p>景点按天排好，路上的时间和门票自动算进去。不满意就调顺序，锁定的地方重排时不会被打乱。</p>
+                    </li>
+                    <li class="step">
+                        <span class="step-no">03</span>
+                        <h4>照着清单出发</h4>
+                        <p>行程里直接带打包清单、美食清单和地图路线，也可以把链接发给同行的人。</p>
+                    </li>
+                </ol>
+                <div class="actions">
+                    <a class="btn" href="plan-new.html">开始做规划</a>
+                    <a class="btn ghost" href="my-plans.html">看我的行程</a>
+                </div>
+            </section>
+
+            <footer class="site-foot">
+                <nav class="foot-links" aria-label="页脚导航">
+                    <a href="index.html">目的地</a>
+                    <a href="plan-new.html">做规划</a>
+                    <a href="my-plans.html">我的行程</a>
+                    <a href="stats.html">数据看板</a>
+                    <a href="profile.html">个人中心</a>
+                </nav>
+                <div class="foot-meta">行迹 · 旅行方案智能规划平台</div>
+            </footer>
+        </div>
+    </main>
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js?v=9"></script>
+    <script src="js/app.js?v=10"></script>
     <script>
         let allCities = [];
 
@@ -201,7 +210,12 @@
         }
 
         function doFilter() {
-            const kw = document.getElementById('kw').value.trim();
+            const kwBox = document.getElementById('kw');
+            const kw = kwBox.value.trim();
+            // 有内容才显示清除按钮，没内容时它不存在 —— 不做「点了没反应」的按钮
+            const clear = document.getElementById('btn-clear');
+            if (clear) clear.hidden = !kw;
+
             if (!kw) {
                 render(allCities);
                 return;
@@ -224,9 +238,10 @@
                 doFilter();
             }
         });
-        document.getElementById('btn-reset').onclick = () => {
+        document.getElementById('btn-clear').onclick = () => {
             kwBox.value = '';
-            render(allCities);
+            doFilter();
+            kwBox.focus();
         };
 
         renderNav();

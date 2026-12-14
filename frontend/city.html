@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>城市详情 - 旅行方案智能规划</title>
-    <link rel="stylesheet" href="css/style.css?v=9">
+    <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 
 <body>
@@ -23,8 +23,12 @@
 
         <div class="card filter-card" data-no-reveal>
             <div class="filter-line">
-                <input type="text" id="kw" class="search" placeholder="搜景点名，比如「宽窄巷子」">
-                <button class="link-act" id="btn-reset">清空筛选</button>
+                <div class="filter-input">
+                    <input type="text" id="kw" class="search" placeholder="搜景点名，比如「宽窄巷子」" autocomplete="off">
+                    <button class="filter-clear" id="btn-clear" type="button" aria-label="清空输入" hidden>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
                 <span class="spacer"></span>
                 <span class="section-note" id="spot-count"></span>
             </div>
@@ -36,6 +40,8 @@
                 <div id="spots"><div class="loading">加载中…</div></div>
             </div>
             <div class="col aside-col">
+                <!-- 天气板块：接入腾讯位置服务天气接口后自动换成真实预报 -->
+                <div class="card" id="weather-panel" data-no-reveal></div>
                 <div class="card">
                     <h3>住哪一片合适</h3>
                     <p class="card-note">按预算和玩法分区，点开行程时会用到。</p>
@@ -68,7 +74,8 @@
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js?v=9"></script>
+    <script src="js/app.js?v=10"></script>
+    <script src="js/panels.js?v=10"></script>
     <script>
         const cityId = query('id');
         let tags = [];
@@ -106,6 +113,7 @@
 
                 renderHotels(detail.hotels || []);
                 renderTransports(detail.transports || []);
+                renderWeatherPanel(document.getElementById('weather-panel'), { city: detail.city.name });
             } catch (e) {
                 showError(e);
             }
@@ -183,10 +191,7 @@
                     btn.onclick = async () => {
                         if (!currentUser) {
                             toast('先登录才能收藏');
-                            setTimeout(() => {
-                                location.href = 'login.html?from=' +
-                                    encodeURIComponent(location.pathname + location.search);
-                            }, 700);
+                            openAuthModal('login');
                             return;
                         }
                         const id = Number(btn.dataset.fav);
@@ -303,17 +308,29 @@
             document.getElementById('near-mask').style.display = 'none';
         };
 
-        document.getElementById('btn-reset').onclick = () => {
-            document.getElementById('kw').value = '';
-            activeTag = '';
-            renderTagBar();
+        // 搜索框：边打字边筛，清除按钮只在有内容时出现
+        const kwBox = document.getElementById('kw');
+        const clearBtn = document.getElementById('btn-clear');
+        const syncClear = () => { clearBtn.hidden = !kwBox.value.trim(); };
+
+        kwBox.addEventListener('input', () => {
+            syncClear();
             loadSpots();
-        };
-        // 边打字边筛（不用按回车也行）
-        document.getElementById('kw').addEventListener('input', () => loadSpots());
-        document.getElementById('kw').addEventListener('keydown', e => {
-            if (e.key === 'Enter') loadSpots();
         });
+        kwBox.addEventListener('keydown', e => {
+            if (e.key === 'Enter') loadSpots();
+            if (e.key === 'Escape') {
+                kwBox.value = '';
+                syncClear();
+                loadSpots();
+            }
+        });
+        clearBtn.onclick = () => {
+            kwBox.value = '';
+            syncClear();
+            loadSpots();
+            kwBox.focus();
+        };
 
         // 先等顶部导航登录态就绪、收藏列表拉回来，再画景点，否则按钮会先显示成「收藏」
         renderNav().then(loadFavSpots).then(() => loadAll()).catch(() => { });

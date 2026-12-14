@@ -65,9 +65,9 @@ async function api(path, opt = {}) {
     }
 
     if (json.code !== 0) {
-        // 登录状态失效：回登录页，并记住原来想去的页面
+        // 登录状态失效：不再把人踢到另一个页面，原地弹出登录卡片，登录完刷新本页
         if (json.code === 2000 && !path.startsWith('/api/auth/')) {
-            location.href = 'login.html?from=' + encodeURIComponent(location.pathname + location.search);
+            openAuthModal('login');
             throw new AppError(json.code, json.message);
         }
         throw new AppError(json.code, json.message);
@@ -204,9 +204,10 @@ async function renderNav() {
         };
         foot.appendChild(out);
     } else {
-        const login = el('a', 'btn block', '登录 / 注册');
-        login.href = 'login.html';
+        const login = el('button', 'btn block', '登录 / 注册');
+        login.type = 'button';
         login.style.marginTop = '4px';
+        login.onclick = () => openAuthModal('login');
         foot.appendChild(login);
     }
     sider.appendChild(foot);
@@ -223,6 +224,13 @@ async function renderNav() {
 
     // 小屏时底部胶囊条需要占位，避免内容被压
     document.body.classList.add('has-sider');
+}
+
+/** 重新挂一次侧边栏：登录状态变了但页面不刷新时用（登录名、后台入口都要跟着变） */
+async function mountNav() {
+    const old = document.querySelector('.sider');
+    if (old) old.remove();
+    await renderNav();
 }
 
 /* ---------- 4. 滚动动效 ---------- */
@@ -401,9 +409,9 @@ function initRailScroll() {
  *   - 鼠标移上去、轨道有焦点时暂停，移开继续
  *   - 点箭头 / 按方向键手动滚，滚完停 2.2 秒再自动接着走
  *   - 轨道滚出屏幕时也停，不白烧帧
- *   - 「暂停」按钮可以彻底关掉自动滚动
  * 故意不抢鼠标滚轮：轨道自己会走，滚轮留给页面上下滚，
  * 否则滚到这一段时页面会被卡住。
+ * 不做「暂停」按钮 —— 鼠标移上去本来就会停，再加一个按钮就是重复功能。
  */
 function initRailAuto() {
     document.querySelectorAll('.rail[data-auto]').forEach(rail => {
@@ -412,7 +420,6 @@ function initRailAuto() {
         const prev = wrap ? wrap.querySelector('.rail-btn.prev') : null;
         const next = wrap ? wrap.querySelector('.rail-btn.next') : null;
         const bar = section ? section.querySelector('.rail-progress i') : null;
-        const toggle = section ? section.querySelector('.rail-toggle') : null;
 
         const originals = Array.from(rail.children);
         if (!originals.length) return;
@@ -425,7 +432,6 @@ function initRailAuto() {
         let period = 0;        // 一份内容有多宽，滚过一个周期就跳回开头
         let pos = rail.scrollLeft;
         let ours = false;      // 上一帧的位置是不是我们自己写的
-        let paused = false;    // 用户按了「暂停」
         let hovering = false;  // 鼠标停在轨道上 / 轨道有焦点
         let visible = true;    // 轨道在不在屏幕里
         let holdTimer = null;
@@ -469,7 +475,7 @@ function initRailAuto() {
             holdTimer = setTimeout(() => { holdTimer = null; }, HOLD);
         };
 
-        const running = () => !paused && !hovering && !holdTimer && visible;
+        const running = () => !hovering && !holdTimer && visible;
 
         const step = (dir) => {
             hold();
@@ -496,16 +502,6 @@ function initRailAuto() {
         rail.addEventListener('focusout', () => { hovering = false; });
         rail.addEventListener('pointerdown', hold);
         rail.addEventListener('touchstart', hold, { passive: true });
-
-        if (toggle) {
-            toggle.addEventListener('click', () => {
-                paused = !paused;
-                toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
-                const label = toggle.querySelector('span');
-                if (label) label.textContent = paused ? '继续' : '暂停';
-                rail.classList.toggle('is-paused', paused);
-            });
-        }
 
         if ('IntersectionObserver' in window) {
             new IntersectionObserver((entries) => {
@@ -547,15 +543,15 @@ function initRailAuto() {
 }
 
 /**
- * 首屏遮罩展开：往下滚时，图片窗口向外铺满整块首屏。
- * 进度写进 CSS 变量 --open（0 → 1），具体怎么变由 style.css 决定。
+ * 首屏展开进度：往下滚时把 0 → 1 的进度写进 CSS 变量 --open。
+ * 具体怎么变由 style.css 决定：镜头收回一点、文字上移淡出、纸面从底部升起。
  */
 function initHeroExpand() {
     const hero = document.querySelector('.hero');
     if (!hero) return;
     let ticking = false;
     const apply = () => {
-        const span = Math.max(1, hero.offsetHeight * 0.55);
+        const span = Math.max(1, hero.offsetHeight * 0.6);
         const p = Math.min(1, Math.max(0, window.scrollY / span));
         hero.style.setProperty('--open', p.toFixed(3));
         ticking = false;
@@ -568,17 +564,60 @@ function initHeroExpand() {
     apply();
 }
 
+/**
+ * 首屏视频：负责三件事
+ *   - 浏览器可能拦自动播放（尤其省流量模式），被拦就再试一次，仍不行就停在封面图上
+ *   - 系统开了「减少动态效果」就不自动播
+ *   - 标签页切到后台时暂停，回来再播，不白烧 CPU
+ */
+function initHeroVideo() {
+    const video = document.querySelector('.hero-video');
+    if (!video) return;
+
+    if (REDUCE) {
+        video.removeAttribute('autoplay');
+        video.pause();
+        return;
+    }
+
+    const play = () => {
+        const p = video.play();
+        if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+                // 自动播放被拦：等用户第一次交互再播
+                const once = () => {
+                    video.play().catch(() => { /* 还是不行就停在封面，不影响阅读 */ });
+                    window.removeEventListener('pointerdown', once);
+                    window.removeEventListener('keydown', once);
+                };
+                window.addEventListener('pointerdown', once, { once: true });
+                window.addEventListener('keydown', once, { once: true });
+            });
+        }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) video.pause();
+        else play();
+    });
+
+    if (video.readyState >= 2) play();
+    else video.addEventListener('loadeddata', play, { once: true });
+}
+
 /** 侧边栏里的实时时钟：每秒走一次，证明页面是活的 */
 function startClock() {
     const node = document.getElementById('sider-clock');
     if (!node) return;
+    // 侧边栏可能被重新渲染（登录后），旧定时器要先停掉，不然会叠好几个
+    if (window.__clockTimer) clearInterval(window.__clockTimer);
     const pad = n => String(n).padStart(2, '0');
     const tick = () => {
         const d = new Date();
         node.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
     };
     tick();
-    setInterval(tick, 1000);
+    window.__clockTimer = setInterval(tick, 1000);
 }
 
 /**
@@ -715,8 +754,10 @@ document.addEventListener('DOMContentLoaded', () => {
     initCountUp();
     initRailScroll();
     initHeroExpand();
+    initHeroVideo();
     initFlipTap();
     initEnhance();
+    initAuthModal();
     startClock();
 });
 
@@ -739,7 +780,7 @@ function query(name) {
     return new URLSearchParams(location.search).get(name);
 }
 
-// 校验登录，没登录就跳走（页面级调用）
+// 校验登录，没登录就弹出登录卡片（页面级调用）
 // 注意：/api/auth/me 没登录时返回的是 code=0 + user=null，不能只看请求成功
 async function requireLogin() {
     let me = null;
@@ -750,8 +791,229 @@ async function requireLogin() {
     }
     currentUser = me ? me.user : null;
     if (!currentUser) {
-        location.href = 'login.html?from=' + encodeURIComponent(location.pathname + location.search);
+        openAuthModal('login');
         throw new AppError(2000, '请先登录');
     }
     return currentUser;
+}
+
+/* ---------- 6. 登录 / 注册悬浮卡片 ----------
+   登录不再是一个单独的页面：点侧边栏的「登录 / 注册」，卡片直接浮在当前页面上。
+   登录状态失效时也不跳转，原地弹出来，登录完刷新本页，人不用重新找刚才看到哪。
+   ------------------------------------------------------------ */
+
+// 卡片左侧轮播的地标：每次打开随机挑一张，之后每 5 秒自动换一张
+const AUTH_SPOTS = [
+    { img: 'assets/img/chengdu.jpg', city: '成都', prov: '四川', geo: 'CHINA · 30.7°N 104.1°E' },
+    { img: 'assets/img/xian.jpg', city: '西安', prov: '陕西', geo: 'CHINA · 34.3°N 108.9°E' },
+    { img: 'assets/img/beijing.jpg', city: '北京', prov: '北京', geo: 'CHINA · 39.9°N 116.4°E' },
+    { img: 'assets/img/shanghai.jpg', city: '上海', prov: '上海', geo: 'CHINA · 31.2°N 121.5°E' },
+    { img: 'assets/img/shenzhen.jpg', city: '深圳', prov: '广东', geo: 'CHINA · 22.5°N 114.1°E' },
+    { img: 'assets/img/hangzhou.jpg', city: '杭州', prov: '浙江', geo: 'CHINA · 30.3°N 120.2°E' },
+    { img: 'assets/img/chongqing.jpg', city: '重庆', prov: '重庆', geo: 'CHINA · 29.6°N 106.6°E' },
+    { img: 'assets/img/guangzhou.jpg', city: '广州', prov: '广东', geo: 'CHINA · 23.1°N 113.3°E' }
+];
+
+let authTimer = null;
+
+function authModal() {
+    return document.getElementById('auth-modal') || buildAuthModal();
+}
+
+function buildAuthModal() {
+    const wrap = el('div', 'auth-modal');
+    wrap.id = 'auth-modal';
+    wrap.hidden = true;
+    wrap.innerHTML = `
+        <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+            <button class="auth-x" type="button" aria-label="关闭">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+
+            <div class="auth-side">
+                <img class="auth-side-img" src="" alt="">
+                <div class="auth-side-cap">
+                    <span class="auth-geo"></span>
+                    <b class="auth-city"></b>
+                </div>
+            </div>
+
+            <div class="auth-main">
+                <div class="auth-brand"><span class="mark">TR</span>行迹</div>
+                <h3 class="auth-title" id="auth-title">登录你的行程本</h3>
+                <p class="auth-sub">登录后可以保存方案、生成清单，并把行程发给同行的人。</p>
+
+                <div class="auth-tabs">
+                    <button type="button" class="on" data-tab="login">登录</button>
+                    <button type="button" data-tab="register">注册</button>
+                </div>
+
+                <form class="auth-form" data-form="login">
+                    <div class="form-item">
+                        <label for="auth-login-user">用户名</label>
+                        <input id="auth-login-user" type="text" name="username" autocomplete="username" placeholder="请输入用户名" required>
+                    </div>
+                    <div class="form-item">
+                        <label for="auth-login-pwd">密码</label>
+                        <input id="auth-login-pwd" type="password" name="password" autocomplete="current-password" placeholder="请输入密码" required>
+                    </div>
+                    <button class="btn block" type="submit">登录</button>
+                    <button class="auth-link" type="button" data-act="forgot">忘记密码？</button>
+                </form>
+
+                <form class="auth-form" data-form="register" hidden>
+                    <div class="form-item">
+                        <label for="auth-reg-user">用户名（至少 3 个字符）</label>
+                        <input id="auth-reg-user" type="text" name="username" autocomplete="username" placeholder="登录时使用" required>
+                    </div>
+                    <div class="form-item">
+                        <label for="auth-reg-pwd">密码（至少 6 位）</label>
+                        <input id="auth-reg-pwd" type="password" name="password" autocomplete="new-password" placeholder="至少 6 位" required>
+                    </div>
+                    <button class="btn block" type="submit">注册并登录</button>
+                </form>
+
+                <div class="auth-note" hidden>
+                    <b>暂时没法自助找回密码</b>
+                    <p>平台还没有接邮件服务，所以不能通过邮箱重置密码。你可以重新注册一个账号，或者联系管理员处理。</p>
+                </div>
+
+                <div class="demo-hint">演示账号　admin / admin123（管理员）　demo / demo123（普通用户）</div>
+            </div>
+        </div>`;
+    document.body.appendChild(wrap);
+
+    /* --- 关闭：点 ×、点卡片外面、按 Esc --- */
+    wrap.addEventListener('click', (e) => {
+        if (e.target === wrap) closeAuthModal();
+    });
+    wrap.querySelector('.auth-x').addEventListener('click', closeAuthModal);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !wrap.hidden) closeAuthModal();
+    });
+
+    /* --- 切换登录 / 注册 --- */
+    wrap.querySelectorAll('.auth-tabs button').forEach(b => {
+        b.addEventListener('click', () => switchAuthTab(b.dataset.tab));
+    });
+
+    /* --- 忘记密码：就地说明，不跳走 --- */
+    wrap.querySelector('[data-act=forgot]').addEventListener('click', () => {
+        const note = wrap.querySelector('.auth-note');
+        note.hidden = !note.hidden;
+    });
+
+    /* --- 提交 --- */
+    wrap.querySelectorAll('.auth-form').forEach(form => {
+        form.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const username = form.querySelector('input[name=username]').value.trim();
+            const password = form.querySelector('input[name=password]').value;
+            const isReg = form.dataset.form === 'register';
+
+            if (isReg && username.length < 3) { toast('用户名至少 3 个字符', 'error'); return; }
+            if (isReg && password.length < 6) { toast('密码至少 6 位', 'error'); return; }
+
+            const btn = form.querySelector('button[type=submit]');
+            if (btn) btn.disabled = true;
+            try {
+                // 注册只交用户名和密码 —— 昵称、邮箱都不问了
+                const data = await api(isReg ? '/api/auth/register' : '/api/auth/login', {
+                    method: 'POST',
+                    body: { username, password }
+                });
+                csrfToken = data.csrfToken || '';
+                currentUser = data.user || null;
+                closeAuthModal();
+                toast(isReg ? '注册成功，已自动登录' : '登录成功');
+                // 页面自己声明了「登录后要做什么」就交给它（表单不用重填），
+                // 否则刷新本页：登录换了 session，侧边栏和列表都要按新身份重新取
+                if (typeof window.__afterLogin === 'function') {
+                    try {
+                        window.__afterLogin(currentUser);
+                    } catch (e) {
+                        console.error(e);
+                    }
+                    mountNav();
+                } else {
+                    setTimeout(() => location.reload(), 320);
+                }
+            } catch (e) {
+                showError(e);
+                form.classList.remove('shake');
+                void form.offsetWidth;          // 强制重排，让抖动动画能重新触发
+                form.classList.add('shake');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        });
+    });
+
+    return wrap;
+}
+
+function switchAuthTab(tab) {
+    const wrap = authModal();
+    wrap.querySelectorAll('.auth-tabs button').forEach(b => {
+        b.classList.toggle('on', b.dataset.tab === tab);
+    });
+    wrap.querySelectorAll('.auth-form').forEach(f => {
+        f.hidden = f.dataset.form !== tab;
+    });
+    const note = wrap.querySelector('.auth-note');
+    if (note) note.hidden = true;
+    const title = wrap.querySelector('.auth-title');
+    if (title) title.textContent = tab === 'login' ? '登录你的行程本' : '注册一个账号';
+}
+
+function showAuthSpot(wrap, i) {
+    const spot = AUTH_SPOTS[i % AUTH_SPOTS.length];
+    const img = wrap.querySelector('.auth-side-img');
+    img.classList.remove('swap');
+    void img.offsetWidth;
+    img.src = spot.img;
+    img.alt = spot.city;
+    img.classList.add('swap');
+    wrap.querySelector('.auth-geo').textContent = spot.geo;
+    // 直辖市的省份名和城市名一样，就不重复写两遍
+    wrap.querySelector('.auth-city').textContent =
+        spot.prov && spot.prov !== spot.city ? spot.city + ' · ' + spot.prov : spot.city;
+}
+
+function openAuthModal(tab = 'login') {
+    const wrap = authModal();
+    const already = !wrap.hidden;
+    wrap.hidden = false;
+    document.body.classList.add('auth-open');
+    switchAuthTab(tab);
+
+    if (!already) {
+        let idx = Math.floor(Math.random() * AUTH_SPOTS.length);
+        showAuthSpot(wrap, idx);
+        if (authTimer) clearInterval(authTimer);
+        authTimer = setInterval(() => {
+            if (wrap.hidden) return;
+            idx += 1;
+            showAuthSpot(wrap, idx);
+        }, 5200);
+    }
+
+    const first = wrap.querySelector('.auth-form:not([hidden]) input[name=username]');
+    if (first) setTimeout(() => first.focus(), 60);
+}
+
+function closeAuthModal() {
+    const wrap = document.getElementById('auth-modal');
+    if (!wrap) return;
+    wrap.hidden = true;
+    document.body.classList.remove('auth-open');
+    if (authTimer) {
+        clearInterval(authTimer);
+        authTimer = null;
+    }
+}
+
+/** 页面加载时先把卡片建好（藏在后台），点的时候直接弹出，不会卡一下 */
+function initAuthModal() {
+    authModal();
 }

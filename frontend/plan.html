@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>行程详情 - 旅行方案智能规划</title>
-    <link rel="stylesheet" href="css/style.css?v=9">
+    <link rel="stylesheet" href="css/style.css?v=10">
     <!-- 打印样式：导出 PDF 走浏览器打印，这里把按钮、导航、拖拽位都藏掉 -->
     <style>
         @media print {
@@ -71,6 +71,10 @@
             </div>
         </div>
 
+        <!-- 天气 + 路线板块：现在是示例数据，接入腾讯位置服务后自动换成真实预报和路线 -->
+        <div class="card" id="weather-panel" data-no-reveal></div>
+        <div class="card" id="route-panel" data-no-reveal></div>
+
         <div id="days"></div>
         <div id="calendar" style="display:none"></div>
 
@@ -110,7 +114,8 @@
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js?v=9"></script>
+    <script src="js/app.js?v=10"></script>
+    <script src="js/panels.js?v=10"></script>
     <script>
         const planId = query('id');
         let detail = null;       // { plan, days, itemsByDay, conflicts }
@@ -129,6 +134,7 @@
                 renderConflicts();
                 renderBudget();
                 renderDays();
+                renderPanels();
             } catch (e) {
                 document.getElementById('days').innerHTML =
                     '<div class="empty">加载失败：' + escapeHtml(e.message) + '</div>';
@@ -142,6 +148,23 @@
             } catch (e) {
                 citySpots = [];
             }
+        }
+
+        /* ---------- 天气 + 路线板块 ---------- */
+
+        function renderPanels() {
+            const p = detail.plan || {};
+            renderWeatherPanel(document.getElementById('weather-panel'), { city: p.cityName || '这座城市' });
+
+            // 行程里出现过的景点名，去重后作为路线的起终点候选
+            const names = [];
+            (detail.days || []).forEach(d => {
+                (detail.itemsByDay[d.dayIndex] || []).forEach(it => {
+                    const n = it.spotName;
+                    if (n && !names.includes(n)) names.push(n);
+                });
+            });
+            renderRoutePanel(document.getElementById('route-panel'), { spots: names.slice(0, 12) });
         }
 
         /* ---------- 头部 ---------- */

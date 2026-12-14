@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>做规划 - 旅行方案智能规划</title>
-    <link rel="stylesheet" href="css/style.css?v=9">
+    <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 
 <body>
@@ -62,8 +62,8 @@
                 </div>
 
                 <div id="login-hint" class="tip info" style="display:none">
-                    生成行程要先登录，填好的内容点完登录回来还在。
-                    <a href="login.html?from=%2Fplan-new.html">去登录</a>
+                    生成行程要先登录，填好的内容不会丢。
+                    <button class="link-act" type="button" onclick="openAuthModal('login')">去登录</button>
                 </div>
 
                 <button class="btn" type="submit" id="btn-gen" style="width:100%">生成行程</button>
@@ -75,7 +75,7 @@
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js?v=9"></script>
+    <script src="js/app.js?v=10"></script>
     <script>
         // 偏好标签固定这几类，和任务书里的"兴趣标签"对应
         const PREF_TAGS = ['自然风光', '人文历史', '亲子', '美食', '购物', '摄影', '夜生活'];
@@ -239,11 +239,16 @@
         })();
 
         renderNav().then(() => {
-            // 没登录就在按钮上方提示一句，省得填完了才被踢去登录
+            // 没登录就在按钮上方提示一句，省得填完了才被拦住
             if (!currentUser) {
                 document.getElementById('login-hint').style.display = 'block';
             }
         });
+
+        // 在这个页面登录完不刷新：表单里填好的东西要留着，只把提示收起来
+        window.__afterLogin = () => {
+            document.getElementById('login-hint').style.display = 'none';
+        };
         renderTagBox();
         loadCities();
     </script>

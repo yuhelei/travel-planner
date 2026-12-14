@@ -3172,3 +3172,919 @@ textarea:focus-visible {
         margin-top: 40px;
     }
 }
+
+/* ============ 28. 首页首屏：整屏门面 + 视频背景 + 纸面升起 ============ */
+
+/* 第一屏只做一件事：让人一眼看懂这是干什么的。
+   视频铺满整屏，往下滚时 .sheet 从底部升起盖住它 —— 这就是「遮罩展开」：
+   不是首屏自己缩，而是内容把门面一点点盖掉。 */
+.hero {
+    --open: 0;
+    height: 100vh;
+    min-height: 560px;
+    max-height: 1080px;
+    margin: 0;
+    border-radius: 0;
+    display: flex;
+    align-items: flex-end;
+    background: #0b0c10;
+}
+
+/* 20.2 里那层 ::after 渐变由 .hero-mask 接管 */
+.hero::after {
+    content: none;
+}
+
+.hero-media {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: 0;
+    overflow: hidden;
+}
+
+.hero-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* 往下滚时镜头慢慢收回一点，滚到第二屏时刚好不抢戏 */
+    transform: scale(calc(1.12 - var(--open) * 0.06));
+    will-change: transform;
+}
+
+/* 静态遮罩：左下角压暗给文字，右上角留亮给画面。
+   这里刻意不用 clip-path 动画 —— 实测会让同层元素在部分环境下整块画不出来。 */
+.hero-mask {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    clip-path: none;
+    animation: none;
+    background:
+        linear-gradient(180deg, rgba(11, 12, 16, .46) 0%, rgba(11, 12, 16, .16) 36%, rgba(11, 12, 16, .66) 74%, rgba(11, 12, 16, .9) 100%),
+        radial-gradient(110% 85% at 8% 100%, rgba(11, 12, 16, .62), transparent 62%);
+}
+
+.hero-inner {
+    position: relative;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    /* 底部留白要比 .sheet 的上移量更大，否则文字会被升起来的纸面盖住 */
+    padding: 0 40px 128px;
+    color: #fff;
+    /* 往下滚时文字上移并淡出，把画面让给内容 */
+    transform: translate3d(0, calc(var(--open) * -56px), 0);
+    opacity: calc(1 - var(--open) * 1.2);
+    will-change: transform, opacity;
+}
+
+.hero-desc {
+    max-width: 44ch;
+    font-size: 15px;
+    line-height: 1.9;
+    opacity: .84;
+}
+
+.hero-points {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    margin: 30px 0 0;
+    padding: 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, .8);
+}
+
+.hero-points li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.hero-points li::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+/* 纸面：第二屏起的所有内容。圆角 + 上浮阴影，滚上去时像一块面板盖住门面 */
+.sheet {
+    position: relative;
+    z-index: 5;
+    margin-top: -84px;
+    background: var(--paper);
+    border-radius: 34px 34px 0 0;
+    box-shadow: 0 -36px 72px -36px rgba(11, 12, 16, .62);
+}
+
+.sheet .container {
+    padding-top: 60px;
+}
+
+/* 筛选框：清除按钮长在输入框里面，只有输入过才出现 */
+.filter-input {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 280px;
+    max-width: 420px;
+}
+
+.filter-input input[type=search] {
+    width: 100%;
+    padding-right: 38px;
+    /* 关掉浏览器自带的清除叉，不然会出现两个 × */
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.filter-input input[type=search]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.filter-clear {
+    position: absolute;
+    right: 8px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--faint);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+}
+
+.filter-clear svg {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+}
+
+.filter-clear:hover {
+    background: var(--line);
+    color: var(--ink);
+}
+
+.filter-clear[hidden] {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .hero {
+        min-height: 500px;
+    }
+
+    .hero-inner {
+        padding: 0 24px 104px;
+    }
+
+    .sheet {
+        margin-top: -56px;
+        border-radius: 26px 26px 0 0;
+    }
+
+    .sheet .container {
+        padding-top: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-video {
+        transform: none;
+    }
+
+    .hero-inner {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+/* ============ 29. 登录 / 注册悬浮卡片 ============ */
+
+/* 卡片浮在当前页面上，不把人带到另一个页面去 */
+body.auth-open {
+    overflow: hidden;
+}
+
+.auth-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(11, 12, 16, .58);
+    -webkit-backdrop-filter: blur(7px);
+    backdrop-filter: blur(7px);
+    animation: auth-fade .24s ease both;
+}
+
+.auth-modal[hidden] {
+    display: none;
+}
+
+.auth-dialog {
+    position: relative;
+    width: min(880px, 100%);
+    max-height: calc(100vh - 48px);
+    display: grid;
+    grid-template-columns: minmax(0, .84fr) minmax(0, 1fr);
+    background: var(--surface);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 44px 90px -34px rgba(11, 12, 16, .62);
+    animation: auth-pop .4s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes auth-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes auth-pop {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.auth-x {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .92);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: transform .25s cubic-bezier(.22, 1, .36, 1), background .2s;
+}
+
+.auth-x svg {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+}
+
+.auth-x:hover {
+    background: #fff;
+    transform: rotate(90deg);
+}
+
+/* 左：地标图。四边内缩 + 圆角，像一张立着的明信片 */
+.auth-side {
+    position: relative;
+    margin: 14px;
+    border-radius: 20px;
+    overflow: hidden;
+    min-height: 430px;
+    background: #0b0c10;
+}
+
+.auth-side-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 换图时先放大淡入，比直接闪一下有质感 */
+.auth-side-img.swap {
+    animation: auth-spot 1.15s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes auth-spot {
+    from {
+        opacity: 0;
+        transform: scale(1.09);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1.02);
+    }
+}
+
+.auth-side::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(11, 12, 16, .08) 42%, rgba(11, 12, 16, .8) 100%);
+}
+
+.auth-side-cap {
+    position: absolute;
+    z-index: 2;
+    left: 22px;
+    right: 22px;
+    bottom: 20px;
+    color: #fff;
+}
+
+.auth-geo {
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .18em;
+    opacity: .76;
+}
+
+.auth-city {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+}
+
+/* 右：表单 */
+.auth-main {
+    padding: 38px 42px 34px;
+    min-width: 0;
+    overflow-y: auto;
+}
+
+.auth-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.auth-brand .mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 9px;
+    background: var(--ink);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .04em;
+}
+
+.auth-title {
+    margin: 0 0 8px;
+    font-size: 23px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+}
+
+.auth-sub {
+    margin: 0 0 22px;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--muted);
+}
+
+/* 登录 / 注册切换：胶囊分段控件 */
+.auth-tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 20px;
+    border-radius: 999px;
+    background: #f1f0ec;
+}
+
+.auth-tabs button {
+    padding: 8px 22px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background .2s, color .2s, box-shadow .2s;
+}
+
+.auth-tabs button.on {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--sh-1);
+}
+
+.auth-form .btn {
+    margin-top: 6px;
+    padding: 13px 24px;
+    font-size: 14px;
+}
+
+.auth-form[hidden] {
+    display: none;
+}
+
+.auth-link {
+    display: block;
+    margin: 14px auto 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--faint);
+    cursor: pointer;
+    border-bottom: 1px solid transparent;
+    transition: color .2s, border-color .2s;
+}
+
+.auth-link:hover {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+/* 忘记密码的说明：就近展开，不跳页 */
+.auth-note {
+    margin-top: 16px;
+    padding: 13px 15px;
+    border-radius: var(--r);
+    background: #fdf5f1;
+    border: 1px solid rgba(217, 80, 46, .18);
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--muted);
+}
+
+.auth-note b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 13px;
+    color: var(--ink);
+}
+
+.auth-note p {
+    margin: 0;
+}
+
+.auth-note[hidden] {
+    display: none;
+}
+
+/* 密码输错时整张表单抖一下，比只看一行红字更明确 */
+.auth-form.shake {
+    animation: auth-shake .42s cubic-bezier(.36, .07, .19, .97) both;
+}
+
+@keyframes auth-shake {
+    20% {
+        transform: translateX(-6px);
+    }
+
+    40% {
+        transform: translateX(5px);
+    }
+
+    60% {
+        transform: translateX(-3px);
+    }
+
+    80% {
+        transform: translateX(2px);
+    }
+}
+
+.auth-main .demo-hint {
+    margin-top: 20px;
+}
+
+@media (max-width: 780px) {
+    .auth-dialog {
+        grid-template-columns: 1fr;
+        max-height: calc(100vh - 32px);
+        overflow-y: auto;
+    }
+
+    .auth-side {
+        min-height: 170px;
+        margin: 12px 12px 0;
+    }
+
+    .auth-main {
+        padding: 24px 24px 26px;
+        overflow: visible;
+    }
+}
+
+/* 直接访问 login.html 时：登录卡片浮在整屏视频上 */
+.auth-page {
+    margin: 0;
+    padding: 0;
+}
+
+.auth-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: #0b0c10;
+}
+
+.auth-backdrop video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* ============ 30. 天气板块 / 路线与导航板块（前端占位） ============ */
+
+.wx-head,
+.rmap-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.wx-head h3,
+.rmap-head h3 {
+    margin: 0 0 4px;
+}
+
+.wx-head .card-note,
+.rmap-head .card-note {
+    margin: 0;
+}
+
+/* 30.1 一周天气：点哪一天，下面就换哪一天的详情。
+   列数按容器宽度自动定：宽栏排 7 天，窄栏自动折成几行，不会把文字挤成竖排 */
+.wx-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.wx-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface);
+    font-family: inherit;
+    color: var(--ink);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform .2s cubic-bezier(.22, 1, .36, 1), border-color .2s, background .2s, box-shadow .2s;
+}
+
+.wx-day:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-2);
+    box-shadow: var(--sh-1);
+}
+
+.wx-day.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+}
+
+.wx-day b {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.wx-ico {
+    font-style: normal;
+    font-size: 20px;
+    line-height: 1.25;
+}
+
+.wx-t {
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.wx-d {
+    font-size: 11.5px;
+    opacity: .7;
+}
+
+.wx-detail {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: 22px;
+    padding: 18px 20px;
+    border-radius: var(--r-lg);
+    background: #f7f6f3;
+}
+
+.wx-temp {
+    font-size: 44px;
+    font-weight: 600;
+    letter-spacing: -.03em;
+    line-height: 1;
+}
+
+.wx-temp small {
+    margin-left: 2px;
+    font-size: 16px;
+    font-weight: 500;
+    opacity: .6;
+}
+
+.wx-meta {
+    margin-top: 8px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--muted);
+}
+
+.wx-tips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 9px;
+}
+
+.wx-tips li {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink);
+}
+
+.wx-tips span {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    font-size: 11.5px;
+    display: grid;
+    place-items: center;
+}
+
+.wx-foot {
+    margin: 14px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--faint);
+}
+
+/* 30.2 路线与导航 */
+.rmap-pick {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.rmap-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 170px;
+    min-width: 0;
+}
+
+.rmap-field span {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.rmap-field select {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r);
+    background: var(--surface);
+    font-family: inherit;
+    font-size: 13.5px;
+    color: var(--ink);
+}
+
+.rmap-arrow {
+    padding-bottom: 10px;
+    color: var(--faint);
+}
+
+.rmap-modes {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: #f1f0ec;
+}
+
+.rmap-modes button {
+    padding: 7px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background .2s, color .2s, box-shadow .2s;
+}
+
+.rmap-modes button.on {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--sh-1);
+}
+
+/* 地图位：现在是示意图，接入腾讯地图 JS API GL 后换成真实底图 */
+.rmap-canvas {
+    position: relative;
+    height: 240px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+}
+
+.rmap-canvas svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* 提示条挪到左下角：路线正好斜穿过正中，放中间会压住线 */
+.rmap-mask {
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .88);
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+/* 起终点圆点：和 SVG 路径的两端用同一套百分比坐标，保证三者对齐 */
+.rmap-dot {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, .92);
+}
+
+.rmap-dot.from {
+    left: 14%;
+    top: 70%;
+    background: var(--ink);
+}
+
+.rmap-dot.to {
+    left: 86%;
+    top: 30%;
+    background: var(--accent);
+}
+
+.rmap-pin {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px 5px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .95);
+    font-size: 12px;
+    box-shadow: var(--sh-1);
+    white-space: nowrap;
+}
+
+.rmap-pin b {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    font-size: 11px;
+    display: grid;
+    place-items: center;
+}
+
+.rmap-pin.to b {
+    background: var(--accent);
+}
+
+/* 标签贴着圆点往里侧展开，两个都朝画面中间长，窄屏也不会顶出画布 */
+.rmap-pin.from {
+    left: 14%;
+    top: 70%;
+    transform: translate(16px, -50%);
+}
+
+.rmap-pin.to {
+    left: 86%;
+    top: 30%;
+    transform: translate(calc(-100% - 16px), -50%);
+}
+
+.rmap-summary {
+    display: flex;
+    gap: 28px;
+    margin: 16px 0 12px;
+}
+
+.rmap-summary div {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+}
+
+.rmap-summary b {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+}
+
+.rmap-summary span {
+    font-size: 12px;
+    color: var(--faint);
+}
+
+.rmap-steps {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink);
+}
+
+.rmap-steps li::marker {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--faint);
+}
+
+/* 城市页的搜索框也用「框内清除按钮」，和首页保持一致 */
+.filter-input input[type=text] {
+    width: 100%;
+    padding-right: 38px;
+}
+
+@media (max-width: 760px) {
+    .wx-days {
+        grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    }
+
+    .wx-detail {
+        grid-template-columns: 1fr;
+    }
+
+    .rmap-canvas {
+        height: 200px;
+    }
+
+    .rmap-mask {
+        white-space: normal;
+        max-width: calc(100% - 32px);
+    }
+}

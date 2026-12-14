@@ -125,10 +125,9 @@ java -jar target/travel-planner-1.0.0.jar
 | 视差滚动 | `requestAnimationFrame` 监听滚动，首屏大图 `translateY(scrollY * -0.06)` |
 | **首屏遮罩展开** | 进场时深色幕布从中间向两侧展开露出城市图；往下滚时图片窗口由内缩圆角向外铺满，进度写进 CSS 变量 `--open` |
 | 卡片翻转 | `perspective: 1400px` + `transform-style: preserve-3d`，悬停 `rotateY(180deg)`，触屏点击也可翻 |
-| **横向滚动** | 轨道 `scroll-snap-type: x mandatory` + 滚动吸附。**只有滚动，没有拖拽**：鼠标滚轮（纵向转横向，到头自动放行）、左右箭头按钮、键盘方向键三种方式，轨道下方有进度条 |
+| **自动横向滚动** | 「正在接入的城市」轨道：内容复制一份接在后面，滚到第一份末尾瞬移回开头，形成无缝循环；鼠标移上去/聚焦暂停，方向键和左右箭头仍可手动滚，右上角按钮可彻底暂停；轨道滚出屏幕自动停，不白烧帧 |
 | 吸顶 | `position: sticky` 用于分组小标和城市详情页右侧辅助栏 |
 | 数字滚动 | 看板数值 `data-count` 属性 + `easeOutCubic` 缓动 |
-| 跑马灯 | 内容复制一份 + `@keyframes` 无缝位移 |
 | 无障碍 | `@media (prefers-reduced-motion: reduce)` 关闭全部动画；`@media print` 隐藏侧边栏/首屏/按钮 |
 
 **实时交互增强层**（`app.js` 的 `initEnhance()`，部件全部由 JS 注入，13 个页面一次生效）

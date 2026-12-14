@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>目的地 · 行迹</title>
-    <link rel="stylesheet" href="css/style.css?v=8">
+    <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 
 <body>
@@ -55,17 +55,22 @@
             </div>
         </section>
 
-        <!-- 即将开通：横向滚动（滚轮 / 方向键 / 箭头），滚动吸附 -->
+        <!-- 正在接入：自动横向滚动（无缝循环），鼠标移上去暂停，方向键 / 箭头仍可手动滚 -->
         <section class="section">
             <div class="section-head">
                 <h3 class="section-title">正在接入的城市</h3>
-                <span class="section-note">滚轮、方向键或左右箭头都能横向滚动</span>
+                <div class="rail-tools">
+                    <span class="section-note">自动横向滚动，鼠标移上去暂停</span>
+                    <button class="rail-toggle" type="button" aria-pressed="false" aria-label="暂停或继续自动滚动">
+                        <i></i><span>暂停</span>
+                    </button>
+                </div>
             </div>
             <div class="rail-wrap">
                 <button class="rail-btn prev" type="button" aria-label="向左滚动">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
                 </button>
-                <div class="rail" tabindex="0" aria-label="正在接入的城市，可横向滚动">
+                <div class="rail" data-auto tabindex="0" aria-label="正在接入的城市，自动横向滚动">
                     <div class="rail-item"><img src="assets/img/beijing.jpg" alt="北京"><div class="lab"><b>北京</b><span>Beijing</span></div></div>
                     <div class="rail-item"><img src="assets/img/shanghai.jpg" alt="上海"><div class="lab"><b>上海</b><span>Shanghai</span></div></div>
                     <div class="rail-item"><img src="assets/img/shenzhen.jpg" alt="深圳"><div class="lab"><b>深圳</b><span>Shenzhen</span></div></div>
@@ -80,20 +85,50 @@
             <div class="rail-progress"><i></i></div>
         </section>
 
-        <!-- 底部关键词跑马灯 -->
-        <div class="marquee">
-            <div class="marquee-track">
-                <span>逐日时间轴</span><span>通勤耗时估算</span><span>预算四块拆分</span><span>拖拽调序</span>
-                <span>锁定后重排</span><span>美食清单</span><span>打包清单</span><span>分享协作</span>
-                <span>逐日时间轴</span><span>通勤耗时估算</span><span>预算四块拆分</span><span>拖拽调序</span>
-                <span>锁定后重排</span><span>美食清单</span><span>打包清单</span><span>分享协作</span>
+        <!-- 底部：三步上手（替换原来那条只是好看、没有任何用处的关键词跑马灯） -->
+        <section class="section howto">
+            <div class="section-head">
+                <h3 class="section-title">三步做出一条走得完的行程</h3>
+                <span class="section-note">时间和预算自己算，你只管挑</span>
             </div>
-        </div>
+            <ol class="steps">
+                <li class="step">
+                    <span class="step-no">01</span>
+                    <h4>填出发信息</h4>
+                    <p>选城市、出发日期、玩几天、几个人、预算上限，再勾几个偏好标签，比如历史、美食、亲子。</p>
+                </li>
+                <li class="step">
+                    <span class="step-no">02</span>
+                    <h4>在时间轴上改</h4>
+                    <p>景点按天排好，通勤耗时和门票自动算进去。不满意就调顺序，锁定的景点重排时不会被打乱。</p>
+                </li>
+                <li class="step">
+                    <span class="step-no">03</span>
+                    <h4>照着清单出发</h4>
+                    <p>行程里直接生成打包清单、美食清单和地图路线，也可以把链接分享给同行的人。</p>
+                </li>
+            </ol>
+            <div class="actions">
+                <a class="btn" href="plan-new.html">开始做规划</a>
+                <a class="btn ghost" href="my-plans.html">看我的行程</a>
+            </div>
+        </section>
+
+        <footer class="site-foot">
+            <nav class="foot-links" aria-label="页脚导航">
+                <a href="index.html">目的地</a>
+                <a href="plan-new.html">做规划</a>
+                <a href="my-plans.html">我的行程</a>
+                <a href="stats.html">数据看板</a>
+                <a href="profile.html">个人中心</a>
+            </nav>
+            <div class="foot-meta">行迹 · 旅行方案智能规划平台</div>
+        </footer>
     </div>
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/app.js?v=9"></script>
     <script>
         let allCities = [];
 

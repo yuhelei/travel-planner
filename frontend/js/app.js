@@ -236,7 +236,7 @@ const REDUCE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: 
 function initReveal() {
     if (REDUCE || !('IntersectionObserver' in window)) return;
     const targets = document.querySelectorAll(
-        '.page-head, .hero, .section-head, .card, .stat-cell, .flip, .rail-item, .day-block, .table-wrap, .budget-cell'
+        '.page-head, .hero, .section-head, .card, .stat-cell, .flip, .rail-item, .step, .day-block, .table-wrap, .budget-cell'
     );
     const io = new IntersectionObserver((entries) => {
         entries.forEach(en => {
@@ -337,6 +337,8 @@ function initCountUp() {
  */
 function initRailScroll() {
     document.querySelectorAll('.rail').forEach(rail => {
+        // 带 data-auto 的轨道交给 initRailAuto()，两边都绑会互相打架
+        if (rail.hasAttribute('data-auto')) return;
         const wrap = rail.closest('.rail-wrap');
         const prev = wrap ? wrap.querySelector('.rail-btn.prev') : null;
         const next = wrap ? wrap.querySelector('.rail-btn.next') : null;
@@ -390,6 +392,157 @@ function initRailScroll() {
         }, { passive: true });
         window.addEventListener('resize', sync);
         sync();
+    });
+}
+
+/**
+ * 自动横向滚动：把轨道里的内容复制一份接在后面，滚到第一份末尾时瞬移回开头，
+ * 看起来就是一条没有尽头的环。
+ *   - 鼠标移上去、轨道有焦点时暂停，移开继续
+ *   - 点箭头 / 按方向键手动滚，滚完停 2.2 秒再自动接着走
+ *   - 轨道滚出屏幕时也停，不白烧帧
+ *   - 「暂停」按钮可以彻底关掉自动滚动
+ * 故意不抢鼠标滚轮：轨道自己会走，滚轮留给页面上下滚，
+ * 否则滚到这一段时页面会被卡住。
+ */
+function initRailAuto() {
+    document.querySelectorAll('.rail[data-auto]').forEach(rail => {
+        const wrap = rail.closest('.rail-wrap');
+        const section = rail.closest('section');
+        const prev = wrap ? wrap.querySelector('.rail-btn.prev') : null;
+        const next = wrap ? wrap.querySelector('.rail-btn.next') : null;
+        const bar = section ? section.querySelector('.rail-progress i') : null;
+        const toggle = section ? section.querySelector('.rail-toggle') : null;
+
+        const originals = Array.from(rail.children);
+        if (!originals.length) return;
+
+        // 自动滚动时不要入场淡入 —— 一边滚一边淡会显得很脏
+        originals.forEach(n => { n.dataset.noReveal = ''; });
+
+        const SPEED = 0.7;     // 60fps 下每帧走多少像素
+        const HOLD = 2200;     // 手动操作后停多久再自动接着走
+        let period = 0;        // 一份内容有多宽，滚过一个周期就跳回开头
+        let pos = rail.scrollLeft;
+        let ours = false;      // 上一帧的位置是不是我们自己写的
+        let paused = false;    // 用户按了「暂停」
+        let hovering = false;  // 鼠标停在轨道上 / 轨道有焦点
+        let visible = true;    // 轨道在不在屏幕里
+        let holdTimer = null;
+        let copies = 0;
+
+        const addCopy = () => {
+            copies += 1;
+            originals.forEach(n => {
+                const c = n.cloneNode(true);
+                c.dataset.noReveal = '';
+                c.setAttribute('aria-hidden', 'true');
+                rail.appendChild(c);
+            });
+            const head = rail.children[originals.length * copies];
+            if (head) head.dataset.copy = String(copies);
+            return head;
+        };
+
+        const measure = () => {
+            const head = rail.querySelector('[data-copy="1"]') || addCopy();
+            if (!head) return false;
+            period = head.offsetLeft - originals[0].offsetLeft;
+            if (period <= 0) return false;
+            // 内容至少要有「一份 + 一屏」，不然滚到头接不上
+            let guard = 0;
+            while (rail.scrollWidth < rail.clientWidth + period && guard < 4) {
+                addCopy();
+                guard += 1;
+            }
+            return true;
+        };
+
+        const sync = () => {
+            if (!bar || period <= 0) return;
+            const p = (((rail.scrollLeft % period) + period) % period) / period;
+            bar.style.transform = 'scaleX(' + Math.max(0.04, p).toFixed(4) + ')';
+        };
+
+        const hold = () => {
+            if (holdTimer) clearTimeout(holdTimer);
+            holdTimer = setTimeout(() => { holdTimer = null; }, HOLD);
+        };
+
+        const running = () => !paused && !hovering && !holdTimer && visible;
+
+        const step = (dir) => {
+            hold();
+            // 往回滚时先跳到上一份，保证有路可退
+            if (dir < 0 && rail.scrollLeft < period * 0.5) rail.scrollLeft += period;
+            requestAnimationFrame(() => {
+                rail.scrollBy({
+                    left: dir * rail.clientWidth * 0.82,
+                    behavior: REDUCE ? 'auto' : 'smooth'
+                });
+            });
+        };
+
+        if (prev) prev.addEventListener('click', () => step(-1));
+        if (next) next.addEventListener('click', () => step(1));
+        rail.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+        });
+
+        rail.addEventListener('pointerenter', () => { hovering = true; });
+        rail.addEventListener('pointerleave', () => { hovering = false; });
+        rail.addEventListener('focusin', () => { hovering = true; });
+        rail.addEventListener('focusout', () => { hovering = false; });
+        rail.addEventListener('pointerdown', hold);
+        rail.addEventListener('touchstart', hold, { passive: true });
+
+        if (toggle) {
+            toggle.addEventListener('click', () => {
+                paused = !paused;
+                toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
+                const label = toggle.querySelector('span');
+                if (label) label.textContent = paused ? '继续' : '暂停';
+                rail.classList.toggle('is-paused', paused);
+            });
+        }
+
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver((entries) => {
+                entries.forEach(en => { visible = en.isIntersecting; });
+            }, { threshold: 0.01 }).observe(rail);
+        }
+
+        window.addEventListener('resize', () => { measure(); sync(); });
+
+        if (!measure()) return;
+        sync();
+
+        let last = null;
+        const frame = (t) => {
+            requestAnimationFrame(frame);
+            // rAF 给的时间戳是这一帧开始的时刻，可能比上一帧结束时还早，
+            // 所以 dt 必须夹到 0 以上，否则 pos 会往回走、被回绕到周期末尾
+            const dt = last === null ? 16.7 : Math.max(0, Math.min(64, t - last));
+            last = t;
+
+            if (!running() || period <= 0) {
+                pos = rail.scrollLeft;
+                ours = false;
+                return;
+            }
+            // 停过之后位置以浏览器的为准，人可能手动滚过
+            if (!ours) pos = rail.scrollLeft;
+
+            pos += SPEED * (dt / 16.7);
+            if (pos >= period) pos -= period;
+            if (pos < 0) pos += period;
+
+            rail.scrollLeft = pos;
+            ours = true;
+            sync();
+        };
+        requestAnimationFrame(frame);
     });
 }
 
@@ -556,6 +709,7 @@ function initFlipTap() {
 
 // 统一在 DOM 就绪后初始化动效
 document.addEventListener('DOMContentLoaded', () => {
+    initRailAuto();   // 要排在 initReveal 前面：自动轨道里的卡片不做入场淡入
     initReveal();
     initParallax();
     initCountUp();

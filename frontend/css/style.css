@@ -1805,44 +1805,8 @@ body.auth-body {
     margin: 40px 0;
 }
 
-/* 20.7 一条跑马灯，用于首页底部的关键词 */
-.marquee {
-    overflow: hidden;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    padding: 16px 0;
-    margin: 50px 0 0;
-}
-
-.marquee-track {
-    display: flex;
-    gap: 44px;
-    width: max-content;
-    animation: slide 38s linear infinite;
-}
-
-.marquee span {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: .2em;
-    text-transform: uppercase;
-    color: var(--faint);
-    white-space: nowrap;
-}
-
-@keyframes slide {
-    from {
-        transform: translateX(0);
-    }
-
-    to {
-        transform: translateX(-50%);
-    }
-}
-
-.marquee:hover .marquee-track {
-    animation-play-state: paused;
-}
+/* 20.7 （原首页底部的关键词跑马灯已删除：只是好看，一点用没有，
+   换成了「三步上手」+ 页脚，见文件末尾第 27 节） */
 
 /* ============ 21. 响应式 ============ */
 @media (max-width: 1180px) {
@@ -2013,7 +1977,6 @@ body.auth-body {
     #calendar,
     .comment-form,
     .hero,
-    .marquee,
     .rail {
         display: none !important;
     }
@@ -3035,5 +2998,177 @@ textarea:focus-visible {
     .filter-count {
         margin-left: 0;
         width: 100%;
+    }
+}
+
+/* ============ 27. 首页：自动横向滚动 + 三步上手 + 页脚 ============ */
+
+/* 27.1 自动滚动的轨道
+   - 必须关掉滚动吸附：连续滚动和「吸到最近一张」会互相打架
+   - 位置由 app.js 的 initRailAuto() 每帧写入，所以不能开平滑滚动 */
+.rail[data-auto] {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+    cursor: default;
+    /* 左右边缘渐隐，暗示后面还有内容 */
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+}
+
+/* 27.2 标题右侧的小工具条：说明 + 暂停按钮 */
+.rail-tools {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.rail-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .08em;
+    cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s;
+}
+
+.rail-toggle i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: rail-live 1.6s ease-in-out infinite;
+}
+
+/* 已暂停：指示点变灰，不再闪 */
+.rail-toggle[aria-pressed="true"] i {
+    animation: none;
+    background: var(--faint);
+}
+
+.rail-toggle:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+}
+
+.rail-toggle:hover i {
+    background: #fff;
+}
+
+@keyframes rail-live {
+    50% {
+        opacity: .25;
+    }
+}
+
+/* 27.3 三步上手：替代原来那条没用的跑马灯 */
+.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.step {
+    position: relative;
+    padding: 24px 24px 26px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--sh-1);
+    transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s, border-color .3s;
+}
+
+.step:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--sh-2);
+    border-color: var(--line-2);
+}
+
+.step-no {
+    display: block;
+    margin-bottom: 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .2em;
+    color: var(--accent);
+}
+
+.step h4 {
+    margin: 0 0 10px;
+    font-size: 16.5px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    color: var(--ink);
+}
+
+.step p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.8;
+    color: var(--muted);
+}
+
+.howto .actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+
+/* 27.4 页脚 */
+.site-foot {
+    margin-top: 56px;
+    padding: 22px 0 10px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.foot-links {
+    display: flex;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.foot-links a {
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color .2s;
+}
+
+.foot-links a:hover {
+    color: var(--ink);
+}
+
+.foot-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .14em;
+    color: var(--faint);
+}
+
+@media (max-width: 900px) {
+    .steps {
+        grid-template-columns: 1fr;
+    }
+
+    .site-foot {
+        margin-top: 40px;
     }
 }

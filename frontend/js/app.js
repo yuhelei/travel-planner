@@ -1005,6 +1005,14 @@ function openAuthModal(tab = 'login') {
 function closeAuthModal() {
     const wrap = document.getElementById('auth-modal');
     if (!wrap) return;
+
+    // 直接打开 login.html 时，卡片后面只有一张背景图，没有页面可回。
+    // 这时关掉卡片必须把人送回原页面，否则就停在空背景上不动了。
+    if (document.body.classList.contains('auth-page')) {
+        location.href = query('from') || 'index.html';
+        return;
+    }
+
     wrap.hidden = true;
     document.body.classList.remove('auth-open');
     if (authTimer) {

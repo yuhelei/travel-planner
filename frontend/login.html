@@ -5,20 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>登录 · 行迹</title>
-    <link rel="stylesheet" href="css/style.css?v=10">
+    <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 
 <body class="auth-page">
-    <!-- 背景：城市短片。登录卡片由 app.js 浮在上面，样式与全站弹出的那张完全一样 -->
+    <!-- 背景：4K 实拍图。登录卡片由 app.js 浮在上面，样式与全站弹出的那张完全一样 -->
     <div class="auth-backdrop">
-        <video autoplay muted loop playsinline preload="metadata" poster="assets/video/hero-poster.jpg" aria-hidden="true">
-            <source src="assets/video/hero.mp4" type="video/mp4">
-        </video>
+        <img src="assets/hero/hero-beijing.jpg" alt="" fetchpriority="high">
     </div>
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js?v=10"></script>
+    <script src="js/app.js?v=11"></script>
     <script>
         // 直接打开 login.html：把登录卡片浮在背景视频上，登录完回到原来想去的页面
         const backTo = query('from') || 'index.html';

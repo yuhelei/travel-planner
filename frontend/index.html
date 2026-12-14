@@ -5,17 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>目的地 · 行迹</title>
-    <link rel="stylesheet" href="css/style.css?v=10">
+    <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 
 <body>
-    <!-- 第一屏：门面。整屏视频铺满，往下滚时纸面从底部升起盖住它（遮罩展开 + 视差） -->
+    <!-- 第一屏：门面。4K 实拍图铺满，往下滚时纸面从底部升起盖住它（遮罩展开 + 视差） -->
     <section class="hero" data-no-reveal>
         <div class="hero-media">
-            <video class="hero-video" autoplay muted loop playsinline preload="metadata"
-                   poster="assets/video/hero-poster.jpg" aria-hidden="true">
-                <source src="assets/video/hero.mp4" type="video/mp4">
-            </video>
+            <img class="hero-photo" src="assets/hero/hero-beijing.jpg" alt="" fetchpriority="high" data-no-fade>
         </div>
         <div class="hero-mask"></div>
         <div class="hero-inner">
@@ -137,7 +134,7 @@
 
     <script src="js/demo-data.js"></script>
     <script src="js/demo.js"></script>
-    <script src="js/app.js?v=10"></script>
+    <script src="js/app.js?v=11"></script>
     <script>
         let allCities = [];
 

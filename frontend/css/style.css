@@ -3241,11 +3241,14 @@ textarea:focus-visible {
     will-change: transform, opacity;
 }
 
+/* 中文正文用 ch 定宽会偏窄（一行只装得下二十来个字），改用 em；
+   text-wrap: pretty 让浏览器避免最后一行只剩一两个字 */
 .hero-desc {
-    max-width: 44ch;
+    max-width: 33em;
     font-size: 15px;
     line-height: 1.9;
     opacity: .84;
+    text-wrap: pretty;
 }
 
 .hero-points {
